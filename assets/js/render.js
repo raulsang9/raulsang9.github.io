@@ -245,6 +245,16 @@
       </div>`;
   };
 
+  // Interactive views and figures (assets/js/viz.js). Missing module = text only.
+  const dialogVisuals = (p) => {
+    const V = Site.viz;
+    if (!V) return '';
+    if (p.stages?.length) return `<div class="dialog__visuals">${V.stages(p.stages)}</div>`;
+    const viz = [].concat(p.viz || []);
+    if (!viz.length && !p.figures?.length) return '';
+    return `<div class="dialog__visuals">${V.block({ viz, figures: p.figures })}</div>`;
+  };
+
   R.projectDialog = (p, categories, index) => {
     const categoryLabels = (p.categories || [])
       .map((id) => categories.find((c) => c.id === id)?.label)
@@ -269,6 +279,7 @@
           ${categoryLabels.map((l) => `<span class="chip">${esc(l)}</span>`).join('')}
         </div>
         ${p.overview ? `<p class="dialog__lead">${md(p.overview)}</p>` : `<p class="dialog__lead">${md(p.summary)}</p>`}
+        ${dialogVisuals(p)}
         ${p.contributions?.length ? `<h3 class="dialog__h">What I did</h3>${bullets(p.contributions)}` : ''}
         ${p.outcomes?.length ? `<h3 class="dialog__h">Outcomes</h3>${bullets(p.outcomes, 'check')}` : ''}
         ${p.skills?.length ? `<h3 class="dialog__h">Skills &amp; tools</h3>${skillChips(p.skills, index)}` : ''}
@@ -291,7 +302,11 @@
                 const count = index.evidence[s.id]?.length || 0;
                 const logo = s.logo
                   ? `<img${s.logoMono ? ' class="logo--mono"' : ''} src="${esc(s.logo)}" alt="" width="18" height="18" decoding="async">`
-                  : '';
+                  : s.brand
+                    ? Site.brand(s.brand, 18)
+                    : s.icon
+                      ? `<span class="skill__icon">${icon(s.icon, 16)}</span>`
+                      : '';
                 return count
                   ? `<li><button type="button" class="skill" data-skill="${esc(s.id)}" aria-pressed="false" aria-controls="skill-panel">${logo}<span>${esc(s.name)}</span><span class="skill__count" aria-hidden="true">${count}</span><span class="sr-only">, ${count} ${count === 1 ? 'entry' : 'entries'}</span></button></li>`
                   : `<li><span class="skill skill--static">${logo}<span>${esc(s.name)}</span></span></li>`;
@@ -385,7 +400,15 @@
       .map(
         (c) => `
         <li class="list-row reveal">
-          <span class="list-row__main">${c.url ? `<a href="${esc(Site.safeUrl(c.url))}"${externalAttrs(c.url)}>${esc(c.name)}</a>` : esc(c.name)}</span>
+          <span class="list-row__main">${
+            c.logo
+              ? `<img class="list-row__logo" src="${esc(c.logo)}" alt="" width="18" height="18" decoding="async">`
+              : c.brand && Site.brand(c.brand, 18)
+                ? `<span class="list-row__logo">${Site.brand(c.brand, 18)}</span>`
+                : c.icon
+                  ? `<span class="list-row__logo list-row__logo--icon">${icon(c.icon, 16)}</span>`
+                  : ''
+          }${c.url ? `<a href="${esc(Site.safeUrl(c.url))}"${externalAttrs(c.url)}>${esc(c.name)}</a>` : esc(c.name)}</span>
           <span class="list-row__meta">${esc(join([c.issuer, Site.formatYM(c.date)], ' · '))}</span>
         </li>`
       )
@@ -589,9 +612,11 @@
       return `
         <circle class="g-box" cx="40" cy="78" r="12"/><path class="g-axis" d="M34 78h12M40 72v12"/>
         <text class="g-text" x="6" y="64">ref</text>
-        ${arrow(52, 74)}
-        ${box(74, 'MPC', 'g-box g-box--main')}
-        ${arrow(130, 150)}
+        ${arrow(52, 66)}
+        <rect class="g-box g-box--main" x="66" y="52" width="72" height="52" rx="5"/>
+        <text class="g-text g-text--center" x="102" y="74">FOC-PI</text>
+        <text class="g-text g-text--center" x="102" y="90">MPC</text>
+        ${arrow(138, 150)}
         ${box(150, 'VSC')}
         ${arrow(206, 226)}
         <circle class="g-box" cx="254" cy="78" r="22"/><text class="g-text g-text--center" x="254" y="82">M</text>
@@ -625,14 +650,15 @@
         <text class="g-text" x="292" y="${y0 - 6}">ω</text>`;
     },
 
-    inverter() {
-      const legs = 5;
+    inverter({ legs = 5 } = {}) {
       const top = 30;
       const bottom = 130;
       let out = `<path class="g-main g-thick" d="M40 ${top}H260"/><path class="g-alt g-thick" d="M40 ${bottom}H260"/>`;
       out += `<text class="g-text" x="14" y="${top + 4}">+</text><text class="g-text" x="14" y="${bottom + 4}">−</text>`;
+      const pitch = legs > 3 ? 44 : 64;
+      const x0 = legs > 3 ? 70 : 86;
       for (let k = 0; k < legs; k++) {
-        const x = 70 + k * 44;
+        const x = x0 + k * pitch;
         const mid = (top + bottom) / 2;
         out += `<path class="g-axis" d="M${x} ${top}V${top + 14}M${x} ${mid - 14}V${mid + 14}M${x} ${bottom - 14}V${bottom}"/>`;
         out += `<rect class="g-switch" x="${x - 7}" y="${top + 14}" width="14" height="22" rx="3"/>`;
@@ -716,6 +742,21 @@
         <path class="g-soft g-dash" d="${decay(34, 0.25)}"/>
         <path class="g-trace ph2" d="${decay(34, 4)}"/>
         <text class="g-text" x="206" y="26">TE(t)</text>`;
+    },
+
+    // Five-phase open-end winding: each phase winding sits between two inverters.
+    oew() {
+      let out = `<path class="g-main g-thick" d="M24 22H296"/><path class="g-alt g-thick" d="M24 138H296"/>`;
+      out += `<rect class="g-switch" x="34" y="34" width="56" height="92" rx="6"/><rect class="g-switch" x="230" y="34" width="56" height="92" rx="6"/>`;
+      out += `<path class="g-axis" d="M62 22V34M62 126V138M258 22V34M258 126V138"/>`;
+      for (let k = 0; k < 5; k++) {
+        const y = 46 + k * 17;
+        let d = `M90 ${y}H118`;
+        for (let i = 0; i < 4; i++) d += `c0 -9 ${21} -9 ${21} 0`;
+        d += 'H230';
+        out += `<path class="g-trace ph${k + 1}" d="${d}"/><circle class="g-dot ph${k + 1}" cx="90" cy="${y}" r="2.4"/><circle class="g-dot ph${k + 1}" cx="230" cy="${y}" r="2.4"/>`;
+      }
+      return out + `<text class="g-text g-text--center" x="62" y="152">VSC 1</text><text class="g-text g-text--center" x="258" y="152">VSC 2</text>`;
     },
 
     // Interface board: sensing on one side, PWM crossing an isolation barrier.

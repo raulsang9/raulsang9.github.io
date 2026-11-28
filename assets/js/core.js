@@ -20,8 +20,13 @@
   /** Escapes any value for safe insertion into HTML text or attributes. */
   Site.esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ESCAPES[c]);
 
-  /** Escapes text, then turns **bold** into <strong>. No other markup is allowed. */
-  Site.md = (value) => Site.esc(value).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  /** Escapes text, then turns **bold** into <strong>. No other markup is allowed.
+      Hyphenated acronyms such as "FOC-PI" get a non-breaking hyphen so they never
+      split across lines. */
+  Site.md = (value) =>
+    Site.esc(value)
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\b(FOC|MPC|FCS)-(PI|ta|MPC)\b/g, '$1‑$2');
 
   /** Joins template fragments, dropping empty / false values. */
   Site.join = (parts, separator) => parts.filter(Boolean).join(separator || '');
@@ -120,6 +125,41 @@
     tool: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
     globe: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
     target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+    // Skill icons (line style, same grid as above)
+    forecast: '<polyline points="3 17 8 12 12 15 16 9"/><path d="M16 9l5-4M16 9h5M16 9l5 4" opacity=".55"/>',
+    axes: '<circle cx="12" cy="12" r="9"/><path d="M12 12 17.5 6.5M12 12l-5.5-5.5"/><path d="M14.5 6.5h3v3M9.5 6.5h-3v3"/>',
+    phases: '<circle cx="12" cy="12" r="1.8"/><path d="M12 3v7M20.6 9.2l-6.7 2.2M17.3 19.3l-4.1-5.7M6.7 19.3l4.1-5.7M3.4 9.2l6.7 2.2"/>',
+    coil: '<circle cx="2.5" cy="12" r="1.2"/><circle cx="21.5" cy="12" r="1.2"/><path d="M3.7 12H5c0-4 3.5-4 3.5 0 0-4 3.5-4 3.5 0 0-4 3.5-4 3.5 0 0-4 3.5-4 3.5 0h1.3"/>',
+    motor: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 8v8"/>',
+    pwm: '<path d="M2 17h3V7h3v10h3V7h5v10h2V7h4"/>',
+    spectrum: '<path d="M2 20h20M5 20V5M10 20v-9M15 20v-5M20 20v-3"/>',
+    car: '<path d="M4 16.5h16l-1.6-6.1A2 2 0 0 0 16.5 9h-9a2 2 0 0 0-1.9 1.4L4 16.5z"/><circle cx="7.5" cy="17" r="1.8"/><circle cx="16.5" cy="17" r="1.8"/>',
+    vibration: '<path d="M2 12h3l2-6 3 12 3-12 3 12 2-6h4"/>',
+    sliders: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+    zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+    board: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 7h4v4M17 17h-4v-4M7 17h2M15 7h2"/><circle cx="7" cy="7" r="1"/><circle cx="17" cy="17" r="1"/>',
+    gauge: '<path d="M12 14l4-4"/><path d="M3.3 18a10 10 0 1 1 17.4 0"/><circle cx="12" cy="14" r="1"/>',
+    loop: '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
+    battery: '<rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2M6 10v4M10 10v4M14 10v4"/>',
+    mesh: '<path d="M12 3 21 20H3z"/><path d="M7.5 11.5h9M12 3v17M7.5 11.5 12 20l4.5-8.5"/>',
+    cog: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+    cube: '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/>',
+    wind: '<path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/>',
+  };
+
+  /* Brand marks from Simple Icons (CC0). Shown in their brand colour unless a
+     colour is overridden for contrast. */
+  const BRANDS = {
+    "autocad": { color: '#E51050', path: 'M3.8672 1.0527v.0157L0 3.3848v17.914l3.8965-2.332h18.3398V2.3301c0-.702-.5773-1.2774-1.2793-1.2774H3.8672zm7.5058 4.0098h3.3008l2.9844 9.9512h-2.5879l-.5683-2.1895h-2.9844l-.5703 2.1621h-2.416l2.8417-9.9238zm11.8633.0273v14.877H4.172l-2.0684 1.2383v.4648c0 .702.5793 1.2774 1.2813 1.2774H24V5.0898h-.7637zM12.9668 6.6816l-.9941 4.3243h2.0468l-1.0527-4.3243z' },
+    "c": { color: '#3f51b5', path: 'M16.5921 9.1962s-.354-3.298-3.627-3.39c-3.2741-.09-4.9552 2.474-4.9552 6.14 0 3.6651 1.858 6.5972 5.0451 6.5972 3.184 0 3.5381-3.665 3.5381-3.665l6.1041.365s.36 3.31-2.196 5.836c-2.552 2.5241-5.6901 2.9371-7.8762 2.9201-2.19-.017-5.2261.034-8.1602-2.97-2.938-3.0101-3.436-5.9302-3.436-8.8002 0-2.8701.556-6.6702 4.047-9.5502C7.444.72 9.849 0 12.254 0c10.0422 0 10.7172 9.2602 10.7172 9.2602z' },
+    "git": { color: '#F05032', path: 'M23.546 10.93L13.067.452c-.604-.603-1.582-.603-2.188 0L8.708 2.627l2.76 2.76c.645-.215 1.379-.07 1.889.441.516.515.658 1.258.438 1.9l2.658 2.66c.645-.223 1.387-.078 1.9.435.721.72.721 1.884 0 2.604-.719.719-1.881.719-2.6 0-.539-.541-.674-1.337-.404-1.996L12.86 8.955v6.525c.176.086.342.203.488.348.713.721.713 1.883 0 2.6-.719.721-1.889.721-2.609 0-.719-.719-.719-1.879 0-2.598.182-.18.387-.316.605-.406V8.835c-.217-.091-.424-.222-.6-.401-.545-.545-.676-1.342-.396-2.009L7.636 3.7.45 10.881c-.6.605-.6 1.584 0 2.189l10.48 10.477c.604.604 1.582.604 2.186 0l10.43-10.43c.605-.603.605-1.582 0-2.187' },
+  };
+
+  Site.brand = (name, size) => {
+    const mark = BRANDS[name];
+    if (!mark) return '';
+    const s = size || 18;
+    return '<svg class="brand-mark" viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="' + mark.color + '" aria-hidden="true" focusable="false"><path d="' + mark.path + '"/></svg>';
   };
 
   Site.icon = (name, size) => {

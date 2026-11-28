@@ -469,6 +469,12 @@
   letter-spacing: -0.03em;
 }
 
+/* Long value (five phase counts): tighter tracking so it fits narrow cells. */
+.stat__value--phases {
+  font-size: clamp(1.15rem, 0.85rem + 1.4vw, 2rem);
+  letter-spacing: -0.06em;
+}
+
 .stat__label {
   color: var(--text-3);
   font-size: var(--fs-sm);
@@ -1887,5 +1893,539 @@ a.contact-row__value:hover {
 
   .evidence__kind {
     display: none;
+  }
+}
+
+/* =============================================================================
+   Project dialog: interactive views (assets/js/viz.js)
+   Diagrams use the always-dark scope palette; charts and text follow the theme.
+   ========================================================================== */
+.dialog__visuals {
+  margin-top: var(--space-6);
+}
+
+.viz {
+  margin: var(--space-5) 0 0;
+}
+
+.viz__title {
+  margin-bottom: var(--space-3);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.viz__note,
+.viz__hint {
+  margin-top: var(--space-3);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.viz-text {
+  margin-top: var(--space-4);
+  color: var(--text-2);
+}
+
+/* Segmented control */
+.viz__seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-bottom: var(--space-4);
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+
+.viz__seg-btn {
+  min-height: 32px;
+  border: 0;
+  background: transparent;
+  padding: 0.3rem 0.85rem;
+  border-radius: var(--radius-pill);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.viz__seg-btn:hover {
+  color: var(--text);
+}
+
+.viz__seg-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Bar chart */
+.vchart__caption {
+  margin-bottom: var(--space-3);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.vchart__bars {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.vbar {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr) 4.75rem;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--fs-sm);
+}
+
+.vbar__label {
+  color: var(--text-2);
+  line-height: 1.3;
+}
+
+.vbar--accent .vbar__label {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.vbar__track {
+  position: relative;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+}
+
+.vbar__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--w);
+  border-radius: inherit;
+  background: var(--text-3);
+  transform-origin: left center;
+  animation: vbar-grow 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.vbar--accent .vbar__fill {
+  background: var(--accent);
+}
+
+.vbar__ref {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: var(--x);
+  border-left: 2px dashed var(--gold);
+}
+
+.vbar__value {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.vchart__legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.vchart__accent-key {
+  width: 12px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.vchart__ref-key {
+  width: 0;
+  height: 12px;
+  border-left: 2px dashed var(--gold);
+}
+
+@keyframes vbar-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Block diagram */
+.viz__screen {
+  padding: var(--space-3);
+  border: 1px solid var(--scope-border);
+  border-radius: var(--radius);
+  background:
+    linear-gradient(var(--scope-grid) 1px, transparent 1px) 0 0 / 20px 20px,
+    linear-gradient(90deg, var(--scope-grid) 1px, transparent 1px) 0 0 / 20px 20px,
+    var(--scope-bg);
+}
+
+.viz__screen:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.diagram {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font-mono);
+}
+
+.diagram .d-box {
+  fill: var(--scope-bg-2);
+  stroke: var(--scope-axis);
+  stroke-width: 1.4;
+  transition: fill 0.2s ease, stroke 0.2s ease;
+}
+
+.diagram .d-body {
+  fill: rgba(90, 162, 255, 0.04);
+}
+
+.diagram .d-tyre {
+  fill: #1b2740;
+}
+
+.diagram .d-title {
+  fill: var(--scope-vector);
+  font-size: 13px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.diagram .d-sub {
+  fill: var(--scope-text);
+  font-size: 11px;
+  text-anchor: middle;
+}
+
+.diagram .d-label {
+  fill: var(--scope-text);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+}
+
+.diagram .d-label--c {
+  text-anchor: middle;
+}
+
+.diagram .d-wire {
+  fill: none;
+  stroke: var(--scope-axis);
+  stroke-width: 1.6;
+}
+
+.diagram .d-wire--dash {
+  stroke-dasharray: 4 4;
+}
+
+.diagram .d-wire--thin {
+  stroke-width: 1;
+  opacity: 0.7;
+}
+
+.diagram .d-head {
+  fill: var(--scope-axis);
+}
+
+.diagram .d-shaft {
+  fill: none;
+  stroke: var(--phase-5);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.diagram .d-rail {
+  fill: none;
+  stroke: var(--scope-accent);
+  stroke-width: 3;
+}
+
+.diagram .d-rail--neg {
+  stroke: var(--phase-2);
+}
+
+.diagram .d-coil {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+}
+
+.diagram .d-dot {
+  fill: var(--scope-text);
+}
+
+.diagram .ph-text {
+  fill: currentColor;
+}
+
+.diagram .d-gear {
+  fill: none;
+  stroke: var(--scope-text);
+  stroke-width: 6;
+  stroke-dasharray: 5 4;
+}
+
+.diagram .d-barrier {
+  fill: none;
+  stroke: var(--phase-5);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.diagram .d-frame {
+  fill: none;
+  stroke: var(--scope-border);
+  stroke-width: 1.4;
+  stroke-dasharray: 6 4;
+}
+
+.diagram [data-part] {
+  cursor: pointer;
+}
+
+.diagram [data-part]:hover .d-box {
+  stroke: var(--scope-text);
+}
+
+.diagram [data-active] .d-box {
+  fill: rgba(90, 162, 255, 0.18);
+  stroke: var(--scope-accent);
+  stroke-width: 2.2;
+}
+
+.diagram [data-active] .d-shaft,
+.diagram [data-active] .d-rail {
+  filter: drop-shadow(0 0 4px var(--scope-accent));
+}
+
+.diagram [data-active] .d-coil {
+  stroke-width: 3.4;
+}
+
+.diagram [data-active] .d-gear {
+  stroke: var(--scope-accent);
+}
+
+.viz__parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.viz__part {
+  min-height: 34px;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.viz__part:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.viz__part[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.viz__info {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.viz__info strong {
+  color: var(--text);
+}
+
+/* Stage tabs */
+.stage-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-2);
+}
+
+.stage-tab {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-align: left;
+}
+
+.stage-tab:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.stage-tab[aria-selected="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+
+.stage-tab__n {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-2xs);
+}
+
+.stage-tab[aria-selected="true"] .stage-tab__n {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.stage-panel {
+  padding-top: var(--space-2);
+}
+
+.stage-panel:focus-visible {
+  outline: none;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--focus-ring);
+}
+
+/* Figures */
+.vfigs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+}
+
+.vfig {
+  margin: 0;
+}
+
+.vfig--wide {
+  grid-column: 1 / -1;
+}
+
+.vfig__link {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.vfig__link img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transition: transform 0.3s ease;
+}
+
+.vfig__link:hover img {
+  transform: scale(1.02);
+}
+
+.vfig figcaption {
+  margin-top: var(--space-2);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+
+/* Skill and certification icons */
+.skill .brand-mark,
+.skill__icon {
+  flex: none;
+}
+
+.skill__icon {
+  display: inline-flex;
+  color: var(--accent);
+}
+
+.skill[aria-pressed="true"] .skill__icon {
+  color: inherit;
+}
+
+.list-row__main {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.list-row__logo {
+  display: inline-flex;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.list-row__logo--icon {
+  color: var(--accent);
+}
+
+@media (max-width: 640px) {
+  .vbar {
+    grid-template-columns: minmax(0, 1fr) 4.5rem;
+    gap: 0.25rem var(--space-3);
+  }
+
+  .vbar__label {
+    grid-column: 1 / -1;
+  }
+
+  .vfigs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Keep diagram text legible on phones: scroll sideways instead of shrinking. */
+  .viz__screen {
+    overflow-x: auto;
+    padding: var(--space-2);
+    overscroll-behavior-x: contain;
+  }
+
+  .diagram {
+    min-width: 460px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vbar__fill,
+  .vfig__link img {
+    animation: none;
+    transition: none;
   }
 }

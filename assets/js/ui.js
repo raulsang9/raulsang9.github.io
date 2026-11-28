@@ -294,6 +294,8 @@
     let trigger = null;
     let returnHash = '#projects';
     let pressedOnBackdrop = false;
+    // Interactive figures inside the dialog (assets/js/viz.js): one delegated listener.
+    if (Site.viz && Site.viz.attach) Site.viz.attach(body);
 
     UI.openProject = (id, opener) => {
       const project = (content.projects || []).find((p) => p.id === id);
@@ -307,6 +309,7 @@
         else dialog.setAttribute('open', '');
       }
       body.scrollTop = 0;
+      if (Site.viz && Site.viz.mount) Site.viz.mount(body);
       history.replaceState(null, '', `#project-${id}`);
     };
 

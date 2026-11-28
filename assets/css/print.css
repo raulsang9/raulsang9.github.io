@@ -323,6 +323,16 @@ main {
   break-inside: avoid;
 }
 
+/* Certifications (the last list) fit in two columns */
+#education ul.list:last-of-type {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.list-row__logo {
+  width: 12px;
+  height: 12px;
+}
+
 /* Contact block becomes a compact line of details */
 #contact .section__head {
   display: none;
