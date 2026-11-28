@@ -115,6 +115,256 @@
     return `<path class="d-coil ${cls}" d="${d}"/>`;
   };
 
+  /* ---------------------------------------------------------------------------
+     Isometric 3D scenes (test benches). Shapes are declared in 3D units, drawn
+     back to front, then the whole scene is fitted into the 480-wide viewBox.
+     Axes: x along the bench (right-down), z towards the viewer (left-down), y up.
+     ------------------------------------------------------------------------ */
+  const shade = (hex, k) => {
+    const n = parseInt(hex.slice(1), 16);
+    const ch = (v) => Math.max(0, Math.min(255, Math.round(v * k)));
+    return `rgb(${ch(n >> 16)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
+  };
+
+  const hull = (pts) => {
+    const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lower = [];
+    for (const q of p) {
+      while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 0) lower.pop();
+      lower.push(q);
+    }
+    const upper = [];
+    for (let i = p.length - 1; i >= 0; i--) {
+      const q = p[i];
+      while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], q) <= 0) upper.pop();
+      upper.push(q);
+    }
+    return lower.slice(0, -1).concat(upper.slice(0, -1));
+  };
+
+  /** Collects 2D primitives in projected (unfitted) coordinates. */
+  const scene = () => {
+    const items = [];
+    const P = (x, y, z) => [(x - z) * 0.866, (x + z) * 0.5 - y];
+    let group = null;
+    const push = (item) => (group ? group.items.push(item) : items.push(item));
+    const api = {
+      items,
+      P,
+      part(id, draw) {
+        group = { id, items: [] };
+        draw();
+        items.push(group);
+        group = null;
+      },
+      poly(points3, fill, stroke = 'rgba(8,14,26,0.55)') {
+        push({ t: 'poly', pts: points3.map((q) => P(...q)), fill, stroke });
+      },
+      line(a, b, cls, color) {
+        push({ t: 'line', pts: [P(...a), P(...b)], cls, color });
+      },
+      box(x, y, z, w, h, d, color, opts = {}) {
+        api.poly([[x, y + h, z], [x + w, y + h, z], [x + w, y + h, z + d], [x, y + h, z + d]], opts.top || shade(color, 1.22));
+        api.poly([[x, y, z + d], [x + w, y, z + d], [x + w, y + h, z + d], [x, y + h, z + d]], opts.front || color);
+        api.poly([[x + w, y, z], [x + w, y, z + d], [x + w, y + h, z + d], [x + w, y + h, z]], opts.side || shade(color, 0.72));
+      },
+      // Horizontal cylinder along x (an electric machine), with cooling fins and a visible end cap.
+      cylinder(x0, x1, yc, zc, r, color, opts = {}) {
+        const ring = (x) => {
+          const pts = [];
+          for (let i = 0; i < 28; i++) {
+            const t = (Math.PI * 2 * i) / 28;
+            pts.push([x, yc + r * Math.sin(t), zc + r * Math.cos(t)]);
+          }
+          return pts;
+        };
+        const a = ring(x0);
+        const b = ring(x1);
+        push({ t: 'poly', pts: hull(a.concat(b).map((q) => P(...q))), fill: color, stroke: 'rgba(8,14,26,0.6)' });
+        if (opts.fins !== false) {
+          for (let i = 0; i < 7; i++) {
+            const t = 0.25 + (i / 6) * 1.9; // upper-front quadrant, the visible side
+            api.line([x0 + 2, yc + r * Math.sin(t), zc + r * Math.cos(t)], [x1 - 2, yc + r * Math.sin(t), zc + r * Math.cos(t)], 'iso-fin');
+          }
+        }
+        push({ t: 'poly', pts: b.map((q) => P(...q)), fill: shade(color, 0.8), stroke: 'rgba(8,14,26,0.6)' });
+        if (opts.shaft) {
+          const s = [];
+          for (let i = 0; i < 16; i++) {
+            const t = (Math.PI * 2 * i) / 16;
+            s.push([x1 + opts.shaft, yc + r * 0.16 * Math.sin(t), zc + r * 0.16 * Math.cos(t)]);
+          }
+          push({ t: 'poly', pts: hull(s.concat(s.map((q) => [x1, q[1], q[2]])).map((q) => P(...q))), fill: '#9aa6b8', stroke: 'rgba(8,14,26,0.6)' });
+        }
+      },
+      label(text, at, dx, dy) {
+        push({ t: 'label', text, at: P(...at), dx, dy });
+      },
+    };
+    return api;
+  };
+
+  /** Fits a scene into the viewBox and returns SVG markup. */
+  const renderScene = (sc, W, H, margin = 14) => {
+    const all = [];
+    const walk = (list) =>
+      list.forEach((it) => {
+        if (it.items) walk(it.items);
+        else if (it.t !== 'label') all.push(...it.pts);
+      });
+    walk(sc.items);
+    const xs = all.map((p) => p[0]);
+    const ys = all.map((p) => p[1]);
+    const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const k = Math.min((W - 2 * margin) / (maxX - minX), (H - 2 * margin) / (maxY - minY));
+    const ox = (W - (maxX - minX) * k) / 2 - minX * k;
+    const oy = (H - (maxY - minY) * k) / 2 - minY * k;
+    const T = ([x, y]) => [Math.round((x * k + ox) * 10) / 10, Math.round((y * k + oy) * 10) / 10];
+    const draw = (it) => {
+      if (it.t === 'poly') return `<path class="iso-face" d="M${it.pts.map((p) => T(p).join(' ')).join('L')}Z" fill="${it.fill}" stroke="${it.stroke}"/>`;
+      if (it.t === 'line') {
+        const [a, b] = it.pts.map(T);
+        return `<path class="${it.cls || 'iso-line'}" d="M${a[0]} ${a[1]}L${b[0]} ${b[1]}"${it.color ? ` stroke="${it.color}"` : ''}/>`;
+      }
+      if (it.t === 'label') {
+        const [x, y] = T(it.at);
+        const lx = x + it.dx;
+        const ly = y + it.dy;
+        const wText = it.text.length * 6.3 + 10;
+        const left = it.dx < 0 ? lx - wText : lx;
+        return `<path class="iso-leader" d="M${x} ${y}L${lx} ${ly}"/><circle class="iso-anchor" cx="${x}" cy="${y}" r="2.2"/>
+          <rect class="iso-tag" x="${left}" y="${ly - 9}" width="${wText}" height="16" rx="4"/>
+          <text class="iso-text" x="${left + 5}" y="${ly + 3}">${it.text}</text>`;
+      }
+      return '';
+    };
+    // Labels are drawn last (on top of all geometry) but stay inside their part group.
+    const out = [];
+    const labels = [];
+    sc.items.forEach((it) => {
+      if (it.items) {
+        out.push(`<g class="d-node iso-part" data-part="${it.id}">${it.items.filter((x) => x.t !== 'label').map(draw).join('')}</g>`);
+        const ls = it.items.filter((x) => x.t === 'label');
+        if (ls.length) labels.push(`<g class="d-node iso-part" data-part="${it.id}">${ls.map(draw).join('')}</g>`);
+      } else out.push(draw(it));
+    });
+    return out.join('') + labels.join('');
+  };
+
+  const ISO = {
+    // Nine-phase bench, Lab 32 (School of Industrial Engineering, University of Málaga)
+    bench9() {
+      const s = scene();
+      // Back table with the power electronics and the control desk
+      s.box(-20, 0, -95, 250, 2, 40, '#1d2638');
+      [[-16, -92], [222, -92], [-16, -59], [222, -59]].forEach(([x, z]) => s.box(x, 0, z, 3, 62, 3, '#5b6474'));
+      s.box(-20, 62, -95, 250, 4, 40, '#8a6d4c');
+      s.part('dsp', () => {
+        s.box(-8, 66, -86, 34, 3, 16, '#2b3445');
+        s.box(-4, 69, -84, 2, 10, 2, '#2b3445');
+        s.box(-12, 79, -86, 22, 20, 2, '#111827', { front: '#1e3a5f' });
+        s.box(12, 79, -84, 18, 16, 2, '#111827', { front: '#1e3a5f' });
+        s.box(0, 66, -70, 14, 2, 8, '#3b82f6');
+        s.label('Control desk + DSP', [-12, 92, -85], -12, 6);
+      });
+      s.part('vsc', () => {
+        s.box(50, 66, -90, 46, 58, 30, '#b8c4b0');
+        s.line([56, 116, -60], [90, 116, -60], 'iso-detail');
+        s.label('SiC converter (9φ)', [60, 124, -75], -18, -18);
+      });
+      s.part('q2a', () => {
+        s.box(106, 66, -86, 16, 24, 14, '#2f6fd0');
+        s.box(109, 80, -72.5, 10, 6, 0.5, '#93c5fd');
+        s.label('Q2A drive', [114, 90, -79], 26, -64);
+      });
+      s.part('brake', () => {
+        s.box(126, 66, -84, 14, 20, 12, '#8a94a6');
+        s.label('Braking unit', [133, 86, -78], 44, -40);
+      });
+      s.part('dc', () => {
+        s.box(152, 66, -90, 54, 36, 30, '#d7dce3');
+        for (let i = 0; i < 9; i++) s.line([158 + i * 5, 70, -60], [158 + i * 5, 96, -60], 'iso-grille');
+        s.label('DC source', [192, 98, -75], 30, -6);
+      });
+      s.part('resistor', () => {
+        s.box(204, 0, -46, 10, 34, 8, '#3a3f4a');
+        for (let i = 0; i < 4; i++) s.line([205 + i * 2.6, 3, -38], [205 + i * 2.6, 32, -38], 'iso-fin');
+        s.label('Resistor', [214, 20, -42], 22, 18);
+      });
+      // Bed plate with safety stripes
+      s.box(0, 0, -20, 200, 14, 56, '#151b26');
+      for (let i = 0; i < 4; i++) s.poly([[78 + i * 9, 14.1, 0], [84 + i * 9, 14.1, 0], [80 + i * 9, 14.1, 12], [74 + i * 9, 14.1, 12]], '#facc15', 'none');
+      s.part('pmsm', () => {
+        s.box(18, 14, -6, 46, 6, 28, '#2a3446');
+        s.cylinder(14, 66, 40, 8, 20, '#4a5870', { shaft: 8 });
+        s.box(30, 58, -2, 18, 10, 16, '#4a5870');
+        s.label('Nine-phase PMSM', [30, 60, 14], -24, 26);
+      });
+      s.part('coupling', () => {
+        s.cylinder(74, 88, 40, 8, 7, '#facc15', { fins: false });
+        s.label('Coupling', [82, 46, 14], -12, 52);
+      });
+      s.part('im', () => {
+        s.box(100, 14, -10, 74, 6, 36, '#2a3446');
+        s.cylinder(88, 186, 46, 8, 27, '#4a5870');
+        s.box(116, 72, -6, 22, 8, 18, '#4a5870');
+        s.label('Induction machine (3φ)', [150, 52, 30], 18, 18);
+      });
+      return renderScene(s, 480, 300);
+    },
+
+    // Six-phase bench, Lab 3507 (University of Málaga), where the MSc results were measured
+    bench6() {
+      const s = scene();
+      s.part('res', () => {
+        s.box(-44, 0, -60, 36, 4, 26, '#6b7280');
+        for (let i = 0; i < 5; i++) s.box(-40 + i * 7, 4, -50, 4, 40, 4, '#8b9a7a');
+        s.box(-42, 6, -36, 32, 10, 4, '#d4a017');
+        s.label('Load resistors', [-26, 44, -48], -10, -30);
+      });
+      s.part('control', () => {
+        s.box(38, 0, -88, 3, 120, 3, '#9aa3b2');
+        s.box(84, 0, -88, 3, 120, 3, '#9aa3b2');
+        s.box(36, 74, -90, 54, 64, 16, '#c7ccd4');
+        s.box(52, 104, -74, 22, 8, 0.6, '#1f2937');
+      });
+      s.part('conv', () => {
+        s.box(150, 0, -90, 3, 118, 3, '#9aa3b2');
+        s.box(196, 0, -90, 3, 118, 3, '#9aa3b2');
+        s.box(146, 64, -92, 56, 66, 18, '#e9e3e6');
+        s.box(150, 70, -74, 48, 54, 0.6, '#3b2f3a');
+        s.box(155, 98, -73.4, 14, 16, 0.4, '#d6c08f');
+        s.box(176, 80, -73.4, 16, 20, 0.4, '#a7b3c2');
+        s.label('Converters', [174, 130, -83], 12, -12);
+      });
+      s.part('supply', () => {
+        s.box(104, 0, -52, 40, 34, 26, '#e5e7eb');
+        s.box(106, 34, -50, 36, 8, 22, '#efe7c9');
+        s.label('DC supply', [124, 42, -39], 34, -30);
+      });
+      s.box(0, 0, -16, 214, 8, 44, '#3c4656');
+      s.part('m5', () => {
+        s.box(10, 8, -4, 38, 5, 20, '#22304a');
+        s.cylinder(6, 52, 30, 6, 17, '#2b5aa8', { shaft: 6 });
+        s.label('Five-phase machine', [20, 40, 20], -8, 46);
+      });
+      s.part('dcm', () => {
+        s.box(62, 8, -10, 66, 54, 34, '#86b886');
+        s.box(74, 62, -6, 30, 14, 22, '#9cc99c');
+        s.cylinder(128, 140, 32, 7, 7, '#facc15', { fins: false });
+        s.label('DC load machine', [92, 62, 8], 6, -62);
+      });
+      s.part('m6', () => {
+        s.box(152, 8, -6, 48, 5, 26, '#22304a');
+        s.cylinder(140, 206, 34, 7, 22, '#2b5aa8');
+        s.box(158, 56, -2, 16, 9, 14, '#2b5aa8');
+        s.label('Six-phase machine (DUT)', [186, 40, 28], 14, 16);
+      });
+      return renderScene(s, 480, 300);
+    },
+  };
+
   const DIAGRAMS = {
     // Race EV seen from above: four in-wheel nine-phase drives.
     ev() {
@@ -140,30 +390,9 @@
         ${wire('M235 108V96H204M235 108V96H276M235 152V164H204M235 152V164H276', 'd-wire--thin')}`;
     },
 
-    // Nine-phase bench (Lab 32, University of Málaga) with its Q2A load.
-    bench9() {
-      return `
-        ${box('dsp', 8, 96, 84, 48, 'DSP', 'F28388D')}
-        ${wire('M50 96V46H124')}${arrow(124, 46)}
-        ${wire('M50 144V194H124')}${arrow(124, 194)}
-        ${box('vsc', 124, 24, 108, 44, '3× SiC VSC', 'nine phases')}
-        ${wire('M232 46H376')}${arrow(376, 46)}
-        ${label(304, 40, '9 phases', 'd-label--c')}
-        ${box('pmsm', 376, 24, 96, 44, 'PMSM', 'nine-phase')}
-        ${box('dc', 252, 96, 96, 40, 'DC source')}
-        ${wire('M300 96V80H180V68', 'd-wire--dash')}
-        <g class="d-node" data-part="shaft">
-          <path class="d-shaft" d="M424 68V172"/>
-          <text class="d-label" x="432" y="124">shaft</text>
-        </g>
-        ${box('board', 124, 172, 108, 44, 'Opto board', 'isolated I/O')}
-        ${wire('M232 194H252')}${arrow(252, 194)}
-        ${box('q2a', 252, 172, 100, 44, 'Q2A drive', 'Omron')}
-        ${wire('M352 194H376')}${arrow(376, 194)}
-        ${box('im', 376, 172, 96, 44, 'Induction', '15 kW · 3φ')}
-        ${box('brake', 244, 232, 116, 26, 'Braking unit')}
-        ${wire('M302 216V232', 'd-wire--dash')}`;
-    },
+    // Isometric test benches (see ISO above).
+    bench9: () => ISO.bench9(),
+    bench6: () => ISO.bench6(),
 
     // Five-phase open-end winding: two inverters, one DC source.
     oew() {
@@ -253,7 +482,7 @@
     },
   };
 
-  const HEIGHTS = { ev: 232, bench9: 262, oew: 248, pcb: 204, gearbox: 220, simulator: 214 };
+  const HEIGHTS = { ev: 232, bench9: 300, bench6: 300, oew: 248, pcb: 204, gearbox: 220, simulator: 214 };
 
   V.diagram = (spec) => {
     const draw = DIAGRAMS[spec.svg];

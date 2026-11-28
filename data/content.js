@@ -372,7 +372,22 @@ window.SITE_CONTENT = {
         {
           label: 'Experimental test',
           text: 'The control code was written in C for TI C2000 DSPs and prepared for the **nine-phase bench** in Lab 32 of the School of Industrial Engineering. The experimental results were measured on the **six-phase bench** of Lab 3507 (SEMIKRON converter, TMS320F28335 DSP), with a torque profile taken from the vehicle simulation.',
-          viz: {
+          viz: [
+          {
+            type: 'diagram',
+            svg: 'bench6',
+            label: 'Six-phase experimental bench (3D view)',
+            alt: 'Isometric view of the bench: five-phase machine, DC load machine and six-phase machine on one bed, with the converters cabinet, DC supply and load resistors behind.',
+            parts: [
+              { id: 'm6', label: 'Six-phase machine', text: 'Asymmetrical six-phase machine under test.' },
+              { id: 'conv', label: 'Converters', text: 'Two three-phase SEMIKRON converters feed the six phases, controlled by a TI TMS320F28335 DSP.' },
+              { id: 'dcm', label: 'DC load machine', text: 'DC machine coupled to the six-phase machine to load the shaft.' },
+              { id: 'res', label: 'Load resistors', text: 'Resistor bank used to vary the load.' },
+              { id: 'supply', label: 'DC supply', text: 'DC supply of the bench.' },
+              { id: 'm5', label: 'Five-phase machine', text: 'Five-phase machine that shares the bed.' },
+            ],
+          },
+          {
             type: 'chart',
             label: 'Experimental results (six-phase bench)',
             views: [
@@ -399,6 +414,7 @@ window.SITE_CONTENT = {
               },
             ],
           },
+          ],
           figures: [
             fig('msc-six-phase-bench', 1200, 663, 'Six-phase experimental system in the laboratory', 'Six-phase experimental system (Lab 3507) where the results were measured.', true),
             fig('nine-phase-bench-photo', 1200, 507, 'Annotated photo of the nine-phase test bench', 'Nine-phase test bench in Lab 32, the target platform of the control code.'),
@@ -565,14 +581,16 @@ window.SITE_CONTENT = {
       viz: {
         type: 'diagram',
         svg: 'bench9',
-        label: 'Nine-phase test bench',
-        alt: 'DSP controlling three SiC inverters that feed the nine-phase PMSM, coupled by a shaft to an induction machine driven by a Q2A drive.',
+        label: 'Nine-phase test bench (3D view)',
+        alt: 'Isometric view of the bench: nine-phase PMSM coupled to a three-phase induction machine on a bed plate, with the SiC converter, Q2A drive, braking unit, DC source and control desk on the table behind.',
         parts: [
-          { id: 'dsp', label: 'DSP', text: 'TI TMS320F28388D running the firmware: FOC-PI, FCS-MPC and MPC-ta, selected from one configuration library, using the ePWM, ADC and eQEP peripherals.' },
-          { id: 'vsc', label: 'SiC inverters', text: 'Three two-level SiC inverters feeding the nine phases.' },
-          { id: 'pmsm', label: 'Nine-phase PMSM', text: 'Nine-phase permanent-magnet machine under test.' },
-          { id: 'dc', label: 'DC source', text: 'DC source of the SiC inverters.' },
-          { id: 'q2a', label: 'Load drive', text: 'Omron Q2A drive and 15 kW induction machine, coupled by the shaft, which impose the load torque (see the Q2A project).' },
+          { id: 'pmsm', label: 'Nine-phase PMSM', text: 'Nine-phase permanent-magnet machine under test (ENERKOI).' },
+          { id: 'vsc', label: 'SiC converter', text: 'Nine-phase converter made of three two-level SiC inverters (teknoCEA).' },
+          { id: 'dsp', label: 'Control desk', text: 'PC with Code Composer Studio and the TI TMS320F28388D DSP running the firmware: FOC-PI, FCS-MPC and MPC-ta, using the ePWM, ADC and eQEP peripherals.' },
+          { id: 'dc', label: 'DC source', text: 'DC source that feeds the SiC converter.' },
+          { id: 'coupling', label: 'Coupling', text: 'Shaft coupling between the nine-phase machine and the load machine.' },
+          { id: 'im', label: 'Load machine', text: '15 kW three-phase induction machine driven by the Omron Q2A drive, which imposes the load torque (see the Q2A project).' },
+          { id: 'q2a', label: 'Q2A drive', text: 'Omron Q2A drive of the load machine.' },
         ],
       },
       figures: [
@@ -634,14 +652,14 @@ window.SITE_CONTENT = {
       viz: {
         type: 'diagram',
         svg: 'bench9',
-        label: 'Load side of the nine-phase bench',
-        alt: 'DSP commanding the Q2A drive through an opto-isolated board; the drive powers the induction machine coupled to the nine-phase PMSM.',
+        label: 'Load side of the nine-phase bench (3D view)',
+        alt: 'Isometric view of the bench: the Q2A drive and braking unit on the table power the three-phase induction machine, coupled on the bed plate to the nine-phase PMSM.',
         parts: [
-          { id: 'q2a', label: 'Q2A drive', text: 'Omron Q2A-A4038-AAA drive, configured for closed-loop vector control in torque and speed modes, with motor auto-tuning.' },
+          { id: 'q2a', label: 'Q2A drive', text: 'Omron Q2A-A4038-AAA drive in closed-loop vector control (torque and speed modes, motor auto-tuning), commanded from the DSP through the opto-isolated board I designed in Altium (8 digital and 3 PWM-generated analogue signals).' },
           { id: 'im', label: 'Induction machine', text: '15 kW three-phase induction machine (148 N·m rated) with a 2000 PPR encoder: the controllable load of the nine-phase machine.' },
-          { id: 'board', label: 'Interface board', text: 'Opto-isolated board I designed in Altium: 8 digital and 3 PWM-generated analogue signals between DSP and drive.' },
-          { id: 'dsp', label: 'DSP', text: 'The same TMS320F28388D that controls the nine-phase machine generates the torque and speed profiles, written in C.' },
-          { id: 'brake', label: 'Braking unit', text: 'Braking unit with an 8 kW resistor that dissipates the regenerated energy.' },
+          { id: 'brake', label: 'Braking unit', text: 'Braking unit that dissipates the regenerated energy in an 8 kW resistor.' },
+          { id: 'dsp', label: 'Control desk', text: 'The same TMS320F28388D DSP that controls the nine-phase machine generates the torque and speed profiles, written in C.' },
+          { id: 'coupling', label: 'Coupling', text: 'Shaft coupling between the two machines.' },
           { id: 'pmsm', label: 'Nine-phase PMSM', text: 'During the tests it ran as a generator into 3 × 14 Ω resistors.' },
         ],
       },

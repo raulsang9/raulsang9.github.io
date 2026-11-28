@@ -42,7 +42,8 @@ assets/js/core.js       Namespace window.Site, helpers DOM, escape HTML (esc/md)
 assets/js/render.js     Funciones puras contenido → HTML, índice de evidencias de skills, ilustraciones SVG
 assets/js/viz.js        Contenido interactivo del diálogo de proyecto: gráficas de barras con vistas, diagramas
                         SVG con componentes seleccionables, pestañas por etapas y galería de figuras
-assets/js/scope.js      Osciloscopio del hero (canvas): corrientes de n fases y vector espacial α–β
+assets/js/scope.js      Escena del hero (canvas, proyección oblicua): inversor de dos niveles → máquina semitransparente
+                        con estator, rotor, ejes de fase y vector espacial giratorio; senos de las n fases debajo
 assets/js/ui.js         Comportamiento: tema, cabecera, menú móvil, scroll-spy, reveal, filtros, diálogo,
                         panel de skills, copiar, impresión, navegación exacta con content-visibility
 assets/js/main.js       Arranque: comportamiento independiente → render por trozos → comportamiento dependiente
@@ -71,7 +72,7 @@ Todo en `data/content.js` (comentado al principio del archivo):
 
 - **Nuevo puesto**: añadir un objeto a `experience` (`id`, `role`, `org`, `logo`, `type`, `location`, `start`/`end` en `'YYYY-MM'` o `'present'`, `bullets`, `skills`).
 - **Nuevo proyecto**: añadir a `projects` (`categories` debe usar ids de `projectCategories`; `glyph` elige la ilustración: `phasors` (con `phases`), `mpc`, `chip`, `blocks`, `torque`, `inverter` (con `legs`), `battery`, `spring`, `gear`, `pcb`, `oew`). Se abre en `#project-<id>`.
-- **Contenido interactivo de un proyecto**: `viz` (una especificación o lista: `chart` con `views` de barras, o `diagram` con `svg` ∈ `ev`, `bench9`, `oew`, `pcb`, `gearbox`, `simulator` y sus `parts`), `figures` (con el helper `fig(archivo, ancho, alto, alt, pie, ancho_completo)`) o `stages` (pestañas, cada una con `text`, `bullets`, `viz` y `figures`). Detalle en la cabecera de `viz.js`. Las figuras van en `assets/img/projects/` en WebP (≤ 1200 px de ancho).
+- **Contenido interactivo de un proyecto**: `viz` (una especificación o lista: `chart` con `views` de barras, o `diagram` con `svg` ∈ `ev`, `bench9`, `bench6`, `oew`, `pcb`, `gearbox`, `simulator` y sus `parts`; `bench9` y `bench6` son escenas isométricas 3D de los bancos reales, dibujadas a partir de sus fotos con el motor `scene()`/`renderScene()` de `viz.js`), `figures` (con el helper `fig(archivo, ancho, alto, alt, pie, ancho_completo)`) o `stages` (pestañas, cada una con `text`, `bullets`, `viz` y `figures`). Detalle en la cabecera de `viz.js`. Las figuras van en `assets/img/projects/` en WebP (≤ 1200 px de ancho).
 - **Iconos de skills y certificaciones**: `logo` (imagen), `brand` (marca de Simple Icons en `core.js`: `c`, `git`, `autocad`, `dassault`) o `icon` (icono de línea de `core.js`).
 - **Terminología**: escribir siempre **FOC-PI** (no "FOC"). `Site.md` impide que "FOC-PI", "FCS-MPC" o "MPC-ta" se partan entre líneas.
 - **Skills**: los ids de `skills.groups[].items` se referencian desde `experience/projects/education[].skills`. Así se alimenta el panel "dónde lo he aplicado". Un id desconocido muestra un `console.warn`. `skills.featured` elige la skill que aparece seleccionada al cargar.
@@ -98,8 +99,8 @@ Fuente completa y documentos originales: `../fuentes/` (fuera del repo, no se pu
 - **Máquinas con las que ha trabajado**: 3, 5, 6, 7 y 9 fases (confirmado por Raúl).
 - **Las 4 cifras del hero** (`index.html`) y su origen:
   - `3·5·6·7·9` → fases de las máquinas con las que ha trabajado (Raúl).
+  - `2` → laboratorios internacionales: ACE-TI (Málaga, España) y L2EP (Lille, Francia).
   - `5` → bancos experimentales: 9 fases y 6 fases (Málaga); 5 fases con devanado abierto, 7 fases y caja de engranajes (Lille).
-  - `−33%` → reducción de THD con MPC-ta medida en banco (TFM, p. 191).
   - `#1` → premio al mejor expediente de Ingeniería Eléctrica.
 - **Formación** (UMA): Máster en Ingeniería Mecatrónica (sept. 2024–sept. 2025; el **10/10 con matrícula es la nota de la defensa del TFM**, no del máster) y Doble Grado en Ingeniería Eléctrica y Mecánica (2019–2024 según LinkedIn; la web antigua decía 2018), premio al mejor expediente de Eléctrica (mar. 2025), dos TFG con 9,5.
 - **Idiomas**: español nativo, inglés profesional (Cambridge B2 First, 2025), francés limitado (DELF B2, 2018).
