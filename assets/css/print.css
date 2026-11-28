@@ -1,0 +1,359 @@
+/* =============================================================================
+   PRINT: turns the page into a clean, ink-friendly A4 CV.
+   Loaded with media="print". Triggered by the "Save CV as PDF" button
+   (window.print) or by the browser's own print command.
+   ========================================================================== */
+@page {
+  size: A4;
+  margin: 13mm 14mm 15mm;
+}
+
+:root,
+:root[data-theme] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-alt: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f4f6f9;
+  --surface-3: #e9edf3;
+  --border: #d6dde7;
+  --border-strong: #c3cedd;
+  --text: #0d1726;
+  --text-2: #2b394f;
+  --text-3: #4b596f;
+  --accent: #0b5fd9;
+  --accent-soft: #e8f0fe;
+  --accent-ink: #ffffff;
+  --gold: #8a5300;
+  --gold-soft: #fdf3dc;
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-lg: none;
+}
+
+html {
+  font-size: 9.5pt;
+}
+
+body {
+  background: #ffffff;
+  color: var(--text);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Hide interactive / decorative chrome */
+.skip-link,
+.progress,
+.site-header,
+.hero__visual,
+.hero__cta,
+.hero::before,
+.hero::after,
+.filters,
+.project-card__art,
+.project-card__foot,
+.skills__panel,
+.skill__count,
+.contact::before,
+.contact__text,
+.contact__actions,
+.contact-row__copy,
+.to-top,
+.toast,
+.dialog,
+.noscript,
+.site-footer a,
+.section__kicker,
+.section__intro,
+.timeline::before,
+.timeline__marker,
+/* Kept short for paper: the Skills section already lists every skill, and
+   "What I do" repeats the About text. */
+.xp-card .chips,
+.project-card .chips,
+#about .subhead,
+.focus-grid {
+  display: none !important;
+}
+
+/* Everything must be visible on paper, including filtered-out projects */
+.reveal,
+.js .reveal,
+.js .reveal:not(.is-visible) {
+  opacity: 1 !important;
+  translate: none !important;
+  animation: none !important;
+}
+
+.project-card[hidden] {
+  display: flex !important;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.container {
+  max-width: none;
+  padding-inline: 0;
+}
+
+/* Put contact details right after the header, like a classic CV */
+main {
+  display: flex;
+  flex-direction: column;
+}
+
+.hero { order: -2; }
+#contact { order: -1; }
+
+.hero {
+  padding: 0 0 4mm;
+  overflow: visible;
+}
+
+.hero__grid {
+  display: block;
+}
+
+.eyebrow {
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+  background: none;
+}
+
+.hero__title {
+  margin-top: 1.5mm;
+  font-size: 24pt;
+}
+
+.hero__lead {
+  max-width: none;
+  margin-top: 2mm;
+  font-size: 11pt;
+}
+
+.hero__social {
+  display: none;
+}
+
+.stats {
+  margin-top: 4mm;
+  border-radius: 6px;
+}
+
+.stat {
+  padding: 2.5mm 3mm;
+}
+
+.stat__value {
+  font-size: 14pt;
+}
+
+.section,
+.section--alt {
+  padding-block: 4mm;
+  border: 0;
+  background: none;
+  content-visibility: visible;
+}
+
+.section__head {
+  max-width: none;
+  margin-bottom: 3mm;
+}
+
+.section__title {
+  margin-top: 0;
+  padding-bottom: 1mm;
+  border-bottom: 1.2pt solid var(--accent);
+  font-size: 13pt;
+  break-after: avoid;
+}
+
+.subhead {
+  margin: 4mm 0 2.5mm;
+  font-size: 11pt;
+  break-after: avoid;
+}
+
+.card,
+.focus-card,
+.about__card {
+  border: 0.6pt solid var(--border);
+  box-shadow: none;
+  break-inside: avoid;
+}
+
+/* About */
+.about {
+  grid-template-columns: minmax(0, 1fr) 46mm;
+  gap: 6mm;
+}
+
+.about__text p,
+.about__text p:first-child {
+  font-size: 9.5pt;
+}
+
+.about__card {
+  display: block;
+  padding: 2mm;
+}
+
+.about__photo {
+  width: 100%;
+}
+
+.facts__row {
+  grid-template-columns: 1fr;
+  gap: 0;
+  padding: 1mm 0.5mm;
+}
+
+.focus-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.5mm;
+}
+
+.focus-card {
+  padding: 3mm;
+}
+
+.focus-card__icon {
+  display: none;
+}
+
+.focus-card__title {
+  margin-top: 0;
+}
+
+/* Experience */
+.timeline {
+  gap: 3mm;
+  padding-left: 0;
+}
+
+.xp-card,
+.edu-card {
+  padding: 3.5mm 4mm;
+}
+
+.logo-tile {
+  --size: 34px !important;
+  width: 34px;
+  height: 34px;
+}
+
+.bullets {
+  gap: 1mm;
+  margin-top: 2mm;
+}
+
+.chips {
+  margin-top: 2mm;
+}
+
+.chip {
+  background: none;
+  border: 0.5pt solid var(--border);
+}
+
+/* Projects */
+.project-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3mm;
+}
+
+.project-card__body {
+  padding: 3mm 3.5mm;
+}
+
+.project-card__title {
+  font-size: 10.5pt;
+}
+
+/* Skills */
+.skills {
+  display: block;
+}
+
+.skills__groups {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3mm;
+}
+
+.skill-group {
+  padding: 3mm;
+}
+
+.skill,
+.skill[aria-pressed="true"] {
+  min-height: 0;
+  padding: 0.8mm 2.2mm;
+  border: 0.5pt solid var(--border);
+  background: none;
+  color: var(--text);
+}
+
+/* Education & honours */
+.edu-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3mm;
+}
+
+.honour-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2.5mm;
+}
+
+.honour {
+  padding: 3mm;
+}
+
+.list {
+  gap: 1mm;
+}
+
+.list-row {
+  padding: 1.5mm 3mm;
+  break-inside: avoid;
+}
+
+/* Contact block becomes a compact line of details */
+#contact .section__head {
+  display: none;
+}
+
+#contact {
+  padding-block: 0 2mm;
+}
+
+.contact {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+
+.contact__list {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2mm;
+}
+
+.contact-row {
+  padding: 1.5mm 2mm;
+  background: none;
+}
+
+.contact-row__icon {
+  width: 24px;
+  height: 24px;
+}
+
+.site-footer {
+  padding-block: 4mm 0;
+  font-size: 8pt;
+}

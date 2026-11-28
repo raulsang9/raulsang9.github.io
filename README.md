@@ -1,34 +1,41 @@
-# Raúl Sánchez González — Personal Portfolio
+# Raúl Sánchez González: interactive CV
 
-A clean, responsive portfolio website for Raúl Sánchez González, showcasing experience as a Control System Engineer, advanced powertrain research contributions, and strong academic performance in Electrical and Mechanical Engineering.
+Source of **[raulsang9.github.io](https://raulsang9.github.io/)**, the personal website and interactive CV of Raúl Sánchez González, a research engineer working on electric drive control: Field-Oriented and Model Predictive Control for multiphase machines, from simulation to real-time hardware.
 
-## About
+## Highlights
 
-This repository contains a static portfolio website built with semantic HTML5, modern CSS, and vanilla JavaScript. It highlights Raúl's experience in control algorithm development, multiphase motor validation, and engineering research collaboration.
+- **Data-driven**: every CV section is rendered from a single file, [`data/content.js`](data/content.js).
+- **Interactive, with a purpose**: a live multiphase "oscilloscope" in the hero (3/5/7/9 phases and the rotating α–β space vector), project filters with detail dialogs and deep links (`#project-<id>`), and a skills panel that shows where each skill was applied.
+- **Print-ready**: "Save CV as PDF" produces a clean A4 CV from the same page.
+- **Fast and accessible**: no frameworks, no build step and no third-party requests. Light and dark themes, full keyboard support and reduced-motion support. Lighthouse (local): 97–100 performance, 100 accessibility, best practices and SEO.
 
-## Technical Features
+## Structure
 
-- **Semantic HTML5:** Clear structure for easy navigation and responsive content.
-- **Modern CSS3:** Includes custom styles, card layouts, responsive sections, and skill bars.
-- **Vanilla JavaScript:** Smooth scroll progress bar, sticky navigation, reveal animations, and a scroll-to-top button.
+```
+index.html           page shell, SEO / Open Graph / JSON-LD, static hero
+data/content.js      CV content (experience, projects, skills, education, honours)
+assets/css/          tokens · base · components · print
+assets/js/           core · render · scope · ui · main (+ theme-init in <head>)
+assets/img/, fonts/, icons/
+404.html, robots.txt, sitemap.xml, site.webmanifest
+```
 
-## Tech Stack
+## Run locally
 
-* **Frontend:** HTML5, CSS3
-* **Scripting:** Vanilla JavaScript (ES6+)
-* **Deployment:** GitHub Pages or any static hosting service
+```bash
+python -m http.server 8000
+# open http://localhost:8000
+```
 
-## Profile Highlights
+Opening `index.html` directly also works; only the self-hosted fonts fall back to system fonts under `file://`.
 
-- R&amp;D Engineer work with dSPACE, FOC and MPC
-- Research collaboration on multiphase PMSM control
-- Master in Mechatronics with honors
-- Double Degree in Electrical and Mechanical Engineering
+## Deploy
 
-## Contact
+Pushing to `main` publishes the site through GitHub Pages.
 
-- Email: raulsang9@gmail.com
-- LinkedIn: https://www.linkedin.com/in/raul-sanchez-gonzalez-b94b521b5/
+## Credits
+
+Fonts: [Inter](https://rsms.me/inter/) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/), both under the SIL Open Font License. Icons are Feather-style inline SVG.
 
 ---
-*© 2026 Raúl Sánchez González. All Rights Reserved.*
+© 2026 Raúl Sánchez González. All rights reserved.

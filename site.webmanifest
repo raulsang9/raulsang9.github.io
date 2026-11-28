@@ -1,0 +1,15 @@
+{
+  "name": "Raúl Sánchez González · Research Engineer",
+  "short_name": "Raúl S. G.",
+  "description": "Interactive CV of Raúl Sánchez González, research engineer specialised in electric drive control.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#f6f8fb",
+  "theme_color": "#f6f8fb",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icons/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
