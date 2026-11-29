@@ -249,7 +249,8 @@
   const dialogVisuals = (p) => {
     const V = Site.viz;
     if (!V) return '';
-    if (p.stages?.length) return `<div class="dialog__visuals">${V.stages(p.stages)}</div>`;
+    // A project with stages can still show shared content (e.g. its test bench) above the tabs.
+    if (p.stages?.length) return `<div class="dialog__visuals">${p.viz ? V.block({ viz: [].concat(p.viz) }) : ''}${V.stages(p.stages)}</div>`;
     const viz = [].concat(p.viz || []);
     if (!viz.length && !p.figures?.length) return '';
     return `<div class="dialog__visuals">${V.block({ viz, figures: p.figures })}</div>`;

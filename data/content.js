@@ -216,6 +216,22 @@ window.SITE_CONTENT = {
       summary: 'Test bench and real-time control of a five-phase open-end winding PMSM on dSPACE: FOC-PI, single-vector and virtual-vector MPC. The work led to my first-author IEEE IECON 2025 paper.',
       paper: { lead: 'This project led to my first-author paper at IEEE IECON 2025, written with the University of Málaga and Arts et Métiers (ENSAM) Lille.', ...IECON_2025 },
       overview: 'R&D at the L2EP laboratory in Lille with AMVALOR (September to December 2025), continued in parallel during 2026 with Arts et Métiers. In the open-end winding topology each phase winding is fed from both ends by two inverters, which makes better use of the DC bus, but zero-sequence currents and common-mode voltage must be carefully controlled.',
+      viz: [{
+        type: 'diagram',
+        svg: 'bench5',
+        label: 'Five-phase open-end winding test bench (3D view)',
+        alt: 'Isometric view of the Lille bench: control desk and dSPACE MicroLabBox on a table, the cabinet with the two inverters, the DC source, and the five-phase PMSM coupled to a second machine, with ten phase cables from the cabinet to both ends of the windings.',
+        parts: [
+          { id: 'pmsm', label: '5-phase PMSM', text: 'Five-phase permanent-magnet machine with its windings opened at both ends (open-end winding).' },
+          { id: 'vsc', label: 'VSC1 · VSC2', text: 'Cabinet with the two five-phase voltage source converters, one at each end of the windings.' },
+          { id: 'cables', label: 'Phase cables', text: 'Ten phase cables: a1–e1 from VSC1 and a2–e2 from VSC2 to the two ends of the five windings.' },
+          { id: 'mlbx', label: 'MicroLabBox', text: 'dSPACE MicroLabBox: runs the control schemes in real time and sends the switching signals of both converters.' },
+          { id: 'desk', label: 'Control desk', text: 'dSPACE ControlDesk on the host PC, to set references and record the measurements.' },
+          { id: 'dc', label: 'DC source', text: 'Programmable DC source: the single DC bus shared by both converters.' },
+          { id: 'coupling', label: 'Coupling', text: 'Shaft coupling between the five-phase PMSM and the second machine of the bench.' },
+          { id: 'load', label: 'Coupled machine', text: 'Second machine coupled to the shaft of the five-phase PMSM.' },
+        ],
+      }],
       stages: [
         {
           label: 'Open-end winding topology',

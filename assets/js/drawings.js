@@ -380,6 +380,84 @@
   def('oewMpcSv', 270, () => oewMpc(false));
   def('oewMpcVv', 270, () => oewMpc(true));
 
+  // Five-phase open-end winding bench in Lille (drawn from Raúl's annotated bench photo):
+  // control desk → MicroLabBox → VSC1/VSC2 cabinet ← DC source; ten phase cables to the
+  // two ends of the windings of the 5-phase PMSM, coupled to a second machine.
+  def('bench5', 320, () => {
+    const s = scene();
+    const phase = ['#5aa2ff', '#22d3ee', '#34d399', '#a3e635', '#facc15'];
+    // Table with the control desk and the MicroLabBox
+    s.box(-40, 0, -96, 92, 2, 36, '#1d2638');
+    [[-37, -93], [48, -93], [-37, -64], [48, -64]].forEach(([x, z]) => s.box(x, 0, z, 3, 56, 3, '#5b6474'));
+    s.box(-40, 56, -96, 92, 4, 36, '#8a6d4c');
+    s.part('desk', () => {
+      s.box(-30, 60, -88, 20, 2, 12, '#2b3445');
+      s.box(-22, 62, -84, 3, 10, 3, '#2b3445');
+      s.box(-36, 72, -86, 34, 22, 2, '#111827', { front: '#1e3a5f' });
+      s.label('Control desk', [-20, 90, -84], -40, -14);
+    });
+    s.part('mlbx', () => {
+      s.box(6, 60, -86, 36, 14, 22, '#d9dde3', { front: '#c3c9d2' });
+      for (let i = 0; i < 6; i++) s.disc('z', -63.9, 12 + i * 5, 69, 1.3, '#4b5563', 'rgba(8,14,26,0.5)', { n: 10 });
+      s.box(10, 62, -64.2, 26, 3, 0.3, '#94a3b8');
+      s.label('MicroLabBox', [12, 74, -64], -66, -4);
+    });
+    s.path([[42, 66, -75], [58, 66, -75], [72, 80, -75]], 'iso-signal');
+    // Cabinet with the two five-phase inverters
+    s.part('vsc', () => {
+      s.box(64, 0, -98, 62, 112, 38, '#9aa3ae', { front: '#2a2f3a' });
+      s.disc('z', -59.8, 80, 92, 9, '#111827', 'rgba(8,14,26,0.6)', { n: 24 });
+      for (let i = 0; i < 4; i++) {
+        const a = (Math.PI * i) / 2 + 0.4;
+        s.line([80, 92, -59.7], [80 + 8 * Math.cos(a), 92 + 8 * Math.sin(a), -59.7], 'iso-blade');
+      }
+      [[96, 58], [96, 26]].forEach(([x, y]) => {
+        s.box(x, y, -66, 24, 22, 6, '#c3c9d2');
+        for (let k = 0; k < 6; k++) s.line([x + 3 + k * 3.6, y + 2, -59.9], [x + 3 + k * 3.6, y + 20, -59.9], 'iso-fin');
+      });
+      s.box(72, 40, -64, 14, 30, 4, '#166534');
+      s.path([[120, 104, -60], [132, 104, -60], [140, 96, -60]], 'iso-cable', '#ef4444');
+      s.label('VSC1 · VSC2', [95, 112, -79], 6, -34);
+    });
+    // DC source rack
+    s.part('dc', () => {
+      s.box(138, 0, -98, 52, 132, 38, '#d7dce3');
+      s.box(143, 112, -59.8, 14, 8, 0.3, '#60a5fa');
+      for (let i = 0; i < 9; i++) s.line([146 + i * 4.5, 86, -59.8], [146 + i * 4.5, 106, -59.8], 'iso-grille');
+      s.box(142, 64, -59.8, 30, 4, 0.3, '#b91c1c');
+      s.box(176, 60, -59.8, 10, 10, 0.3, '#6b7280');
+      for (let i = 0; i < 10; i++) s.line([144 + i * 4.4, 8, -59.8], [144 + i * 4.4, 50, -59.8], 'iso-grille');
+      s.label('DC source', [176, 132, -79], 30, -4);
+    });
+    // Bed plate and machines
+    s.box(-30, 0, -20, 220, 14, 56, '#151b26');
+    s.part('load', () => {
+      s.box(-22, 14, -12, 62, 50, 40, '#1f232b');
+      s.box(-6, 64, -4, 22, 8, 18, '#2a2f38');
+      s.label('Coupled machine', [-10, 40, 28], -26, 34);
+    });
+    s.part('coupling', () => {
+      s.cylinder(40, 56, 36, 8, 6, '#9aa3b2', { fins: false });
+      s.box(56, 28, 1, 14, 16, 14, '#0ea5e9');
+      s.cylinder(70, 88, 36, 8, 6, '#9aa3b2', { fins: false });
+      s.label('Coupling', [62, 48, 15], -20, 64);
+    });
+    s.part('pmsm', () => {
+      s.box(96, 14, -6, 70, 6, 28, '#2a3446');
+      s.box(88, 14, -4, 6, 30, 24, '#8b929c');
+      s.cylinder(94, 164, 36, 8, 17, '#a9b1bc', { fins: false });
+      [[106, 44], [124, 47], [142, 43], [156, 47], [115, 31], [149, 31]].forEach(([x, y]) => s.disc('z', 24.6, x, y, 2.6, '#3b4250', 'rgba(8,14,26,0.6)', { n: 14 }));
+      s.label('5-phase OeW PMSM', [146, 26, 25], 18, 40);
+    });
+    s.part('cables', () => {
+      phase.forEach((c, i) => {
+        s.path([[80 + i * 4, 4, -60], [88 + i * 3, 50, -26], [98 + i * 3, 52, 2]], 'iso-cable', c);
+        s.path([[104 + i * 4, 4, -60], [136 + i * 4, 58, -26], [156 + i * 2, 52, 2]], 'iso-cable', c);
+      });
+    });
+    return renderScene(s, 480, 320);
+  });
+
   /* ===========================================================================
      Gearbox vibration bench
      ======================================================================== */
