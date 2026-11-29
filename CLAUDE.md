@@ -40,8 +40,11 @@ assets/css/print.css    Convierte la página en un CV A4 limpio (botón "Save CV
 assets/js/theme-init.js Síncrono en <head>: aplica el tema guardado/del sistema antes del primer pintado
 assets/js/core.js       Namespace window.Site, helpers DOM, escape HTML (esc/md), fechas, iconos SVG, bus de eventos
 assets/js/render.js     Funciones puras contenido → HTML, índice de evidencias de skills, ilustraciones SVG
-assets/js/viz.js        Contenido interactivo del diálogo de proyecto: gráficas de barras con vistas, diagramas
-                        SVG con componentes seleccionables, pestañas por etapas y galería de figuras
+assets/js/viz.js        Contenido interactivo del diálogo de proyecto: gráficas de barras con vistas, gráficas de
+                        líneas, grupos de vistas, diagramas SVG con componentes seleccionables, pestañas por etapas,
+                        galería de figuras y el kit de dibujo (cajas, cables, motor isométrico 3D scene()/renderScene())
+assets/js/drawings.js   Todos los dibujos de los diálogos, registrados con Site.viz.define(nombre, alto, draw):
+                        diagramas 2D (FOC-PI, MPC-ta, MTPA, devanado abierto, firmware…) y escenas 3D de los bancos
 assets/js/scope.js      Escena del hero (canvas, proyección oblicua): inversor de dos niveles → máquina semitransparente
                         con estator, rotor, ejes de fase y vector espacial giratorio; senos de las n fases debajo
 assets/js/ui.js         Comportamiento: tema, cabecera, menú móvil, scroll-spy, reveal, filtros, diálogo,
@@ -57,7 +60,7 @@ site.webmanifest, robots.txt, sitemap.xml
 
 ### Decisiones clave (no cambiarlas sin motivo)
 
-- **Scripts clásicos con `defer`, no módulos ES**: los módulos fallan al abrir `index.html` desde disco (`file://`). Cada script es una IIFE que cuelga su API de `window.Site`. Orden: `content.js → core.js → render.js → viz.js → scope.js → ui.js → main.js`.
+- **Scripts clásicos con `defer`, no módulos ES**: los módulos fallan al abrir `index.html` desde disco (`file://`). Cada script es una IIFE que cuelga su API de `window.Site`. Orden: `content.js → core.js → render.js → viz.js → drawings.js → scope.js → ui.js → main.js`.
 - **El hero, el `<head>` y el JSON-LD son HTML estático** (nombre, titular, CTA, enlaces y las 4 estadísticas): primer pintado inmediato, sin saltos de layout (CLS ≈ 0) y vista previa correcta en LinkedIn/WhatsApp. **Si cambia el perfil, actualizar también `index.html`** (title, meta description, og:*, JSON-LD, hero).
 - **Todo texto dinámico pasa por `Site.esc` o `Site.md`** (solo admite `**negrita**`). Las URLs pasan por `Site.safeUrl`.
 - **Render por trozos** (`main.js`): se cede el hilo entre secciones; si la URL trae `#ancla` se renderiza todo de golpe.
@@ -71,8 +74,8 @@ site.webmanifest, robots.txt, sitemap.xml
 Todo en `data/content.js` (comentado al principio del archivo):
 
 - **Nuevo puesto**: añadir un objeto a `experience` (`id`, `role`, `org`, `logo`, `type`, `location`, `start`/`end` en `'YYYY-MM'` o `'present'`, `bullets`, `skills`).
-- **Nuevo proyecto**: añadir a `projects` (`categories` debe usar ids de `projectCategories`; `glyph` elige la ilustración: `phasors` (con `phases`), `mpc`, `chip`, `blocks`, `torque`, `inverter` (con `legs`), `battery`, `spring`, `gear`, `pcb`, `oew`). Se abre en `#project-<id>`.
-- **Contenido interactivo de un proyecto**: `viz` (una especificación o lista: `chart` con `views` de barras, o `diagram` con `svg` ∈ `ev`, `bench9`, `bench6`, `oew`, `pcb`, `gearbox`, `simulator` y sus `parts`; `bench9` y `bench6` son escenas isométricas 3D de los bancos reales, dibujadas a partir de sus fotos con el motor `scene()`/`renderScene()` de `viz.js`), `figures` (con el helper `fig(archivo, ancho, alto, alt, pie, ancho_completo)`) o `stages` (pestañas, cada una con `text`, `bullets`, `viz` y `figures`). Detalle en la cabecera de `viz.js`. Las figuras van en `assets/img/projects/` en WebP (≤ 1200 px de ancho).
+- **Nuevo proyecto**: añadir a `projects` (`categories` debe usar ids de `projectCategories`; `glyph` elige la ilustración: `phasors` (con `phases`), `mpc`, `chip`, `blocks`, `car`, `inverter` (con `legs`), `battery`, `spring`, `gear`, `pcb`, `oew`). Se abre en `#project-<id>`.
+- **Contenido interactivo de un proyecto**: `viz` (una especificación o lista: `chart` con `views` de barras; `plot` con `series` de puntos; `set` con varias `views` tras un selector; o `diagram` con `svg` = nombre de un dibujo de `drawings.js` y sus `parts`). Dibujos 2D: `ev`, `mtpa`, `focpi`, `mpcta`, `oew`, `gbv1`–`gbv3`, `pcb`, `firmware`, `simulator`, `cellmodel`. Escenas 3D isométricas, dibujadas a partir de fotos, CAD y figuras de las memorias: `bench9` (añade la PCB verde si el proyecto describe la parte `board`), `bench6`, `gearbox3d`, `accumulator`, `cfd`, `rigHydraulic`, `rigElectric`, `portable`. El encuadre 3D incluye las etiquetas, que nunca se cortan. Criterio de Raúl: **preferir dibujos propios con el estilo de la web a fotos o capturas de los informes**; solo se mantienen renders CAD propios y gráficas de resultados que no se pueden reproducir sin datos. `figures` (con el helper `fig(archivo, ancho, alto, alt, pie, ancho_completo)`) o `stages` (pestañas, cada una con `text`, `bullets`, `viz` y `figures`). Detalle en la cabecera de `viz.js`. Las figuras van en `assets/img/projects/` en WebP (≤ 1200 px de ancho).
 - **Iconos de skills y certificaciones**: `logo` (imagen), `brand` (marca de Simple Icons en `core.js`: `c`, `git`, `autocad`, `dassault`) o `icon` (icono de línea de `core.js`).
 - **Terminología**: escribir siempre **FOC-PI** (no "FOC"). `Site.md` impide que "FOC-PI", "FCS-MPC" o "MPC-ta" se partan entre líneas.
 - **Skills**: los ids de `skills.groups[].items` se referencian desde `experience/projects/education[].skills`. Así se alimenta el panel "dónde lo he aplicado". Un id desconocido muestra un `console.warn`. `skills.featured` elige la skill que aparece seleccionada al cargar.
@@ -117,7 +120,7 @@ Marcados con `TODO` en `data/content.js` (lista completa en `../fuentes/00_perfi
 2. Año de inicio del doble grado: 2018 o 2019.
 3. Qué significa "SEW" en el simulador.
 4. Situación actual y qué busca, para el titular y la llamada a la acción.
-5. **Fotos del banco de engranajes montado** (los informes solo tienen diagramas) y del banco de 5 fases de Lille.
+5. Fotos del banco de 5 fases de Lille (para dibujar su escena 3D). El banco de engranajes ya tiene escena 3D a partir del esquema y la descripción de Raúl: motor 1 con variador comercial Kollmorgen y su software; transductor (motor 2) con inversor Infineon controlado por dSPACE.
 6. CV en PDF para `profile.cvPdf`.
 
 Resueltos: nota del TFM (10/10 con matrícula en la defensa), máquinas de 3/5/6/7/9 fases, banco de engranajes diseñado y montado (sin validación experimental), idiomas, certificaciones, publicaciones, logos ACE-TI/ENSAM (ya usados), relación banco de 9 fases–TFG Q2A (es el mismo banco), detalles del TFM y de los TFG; y en la v2, título "Aerospace Engineer", `og:url`, `lang="es"`, texto duplicado, `uma.jpg` de 1,1 MB y falta de `og:image`.
@@ -125,7 +128,7 @@ Resueltos: nota del TFM (10/10 con matrícula en la defensa), máquinas de 3/5/6
 ## Ideas de evolución (a validar con Raúl)
 
 - Selector de **idioma EN/ES**: la arquitectura lo permite duplicando `content.js` por idioma.
-- Fotos del banco de engranajes y del banco de 5 fases en sus diálogos.
+- Escena 3D del banco de 5 fases de Lille cuando haya fotos.
 - Dominio propio.
 
 ## Calidad y pruebas

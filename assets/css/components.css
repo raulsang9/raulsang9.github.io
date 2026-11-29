@@ -2281,6 +2281,369 @@ a.contact-row__value:hover {
   opacity: 1;
 }
 
+/* Diagram details (assets/js/drawings.js) */
+.diagram .d-title--sm {
+  font-size: 12px;
+}
+
+.diagram .d-sub--sm {
+  font-size: 10.5px;
+}
+
+.diagram .d-mini {
+  fill: var(--scope-text);
+  font-size: 9px;
+  text-anchor: middle;
+}
+
+.diagram .d-subscript {
+  font-size: 0.78em;
+}
+
+.diagram .d-halo {
+  paint-order: stroke;
+  stroke: var(--scope-bg);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.diagram .d-axis {
+  fill: none;
+  stroke: var(--scope-text);
+  stroke-width: 1.2;
+}
+
+.diagram .d-head--axis {
+  fill: var(--scope-text);
+}
+
+.diagram .d-arm {
+  fill: none;
+  stroke: var(--scope-axis);
+  stroke-width: 1.2;
+}
+
+.diagram .d-motor {
+  fill: rgba(90, 162, 255, 0.12);
+}
+
+.diagram .d-gear-s,
+.diagram .d-cog {
+  fill: none;
+  stroke: var(--scope-text);
+  stroke-width: 1.2;
+}
+
+.diagram .d-cog-q {
+  fill: var(--scope-text);
+}
+
+.diagram .d-curve {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  transition: stroke-width 0.2s ease;
+}
+
+.diagram .d-curve--main {
+  stroke-width: 2.6;
+}
+
+.diagram .d-curve--soft {
+  stroke: var(--phase-7);
+  stroke-width: 1.2;
+  stroke-dasharray: 5 4;
+  opacity: 0.6;
+}
+
+.diagram .d-curve--grey {
+  stroke: var(--scope-text);
+}
+
+.diagram .d-sum {
+  fill: var(--scope-bg);
+  stroke: var(--scope-axis);
+  stroke-width: 1.4;
+}
+
+.diagram .d-sum-x {
+  fill: none;
+  stroke: var(--scope-text);
+  stroke-width: 1;
+}
+
+.diagram .d-wire--dots {
+  stroke-dasharray: 2 3;
+}
+
+.diagram .d-wire--bold {
+  stroke: var(--scope-vector);
+  stroke-width: 1.8;
+}
+
+.diagram .d-bus {
+  fill: none;
+  stroke: var(--scope-text);
+  stroke-width: 3;
+}
+
+.diagram .d-vdot {
+  fill: var(--scope-accent);
+}
+
+.diagram .d-sw {
+  fill: var(--scope-bg-2);
+  stroke: var(--scope-text);
+  stroke-width: 1.2;
+}
+
+.diagram .d-sw-mark {
+  fill: none;
+  stroke: var(--scope-text);
+  stroke-width: 1.4;
+}
+
+.diagram .d-phase {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+.diagram .d-plate {
+  fill: none;
+  stroke: var(--scope-vector);
+  stroke-width: 2.4;
+}
+
+.diagram .d-term {
+  fill: var(--scope-bg);
+  stroke: var(--scope-vector);
+  stroke-width: 1.4;
+}
+
+.diagram .d-frame--part {
+  stroke: var(--scope-axis);
+}
+
+.diagram .d-box--green {
+  fill: rgba(52, 211, 153, 0.1);
+  stroke: var(--phase-3);
+}
+
+.diagram .d-gear--green {
+  stroke: rgba(52, 211, 153, 0.55);
+  stroke-width: 5;
+}
+
+.diagram .d-torque,
+.diagram .d-torque-wire {
+  fill: none;
+  stroke: var(--phase-6);
+  stroke-width: 2.2;
+}
+
+.diagram .d-torque-head,
+.diagram .d-head--torque {
+  fill: var(--phase-6);
+}
+
+.diagram .d-torque-text {
+  fill: var(--phase-6);
+}
+
+.diagram .d-shaft--grey {
+  stroke: #8d95a3;
+  stroke-width: 7;
+}
+
+.diagram [data-active] .d-curve {
+  stroke-width: 3.6;
+  filter: drop-shadow(0 0 4px currentColor);
+}
+
+.diagram [data-active] .d-sw,
+.diagram [data-active] .d-sum {
+  fill: rgba(90, 162, 255, 0.2);
+  stroke: var(--scope-accent);
+}
+
+.diagram [data-active] .d-phase {
+  stroke-width: 2.4;
+}
+
+.diagram [data-active] .d-frame--part {
+  stroke: var(--scope-accent);
+}
+
+.diagram [data-active] .d-plate,
+.diagram [data-active] .d-wire--bold {
+  stroke: var(--scope-accent);
+}
+
+/* 3D scene details */
+.diagram .iso-cable,
+.diagram .iso-hose {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.diagram .iso-hose {
+  stroke: #0b0d12;
+  stroke-width: 2.6;
+}
+
+.diagram .iso-signal {
+  fill: none;
+  stroke: var(--phase-5);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 2;
+}
+
+.diagram .iso-blade,
+.diagram .iso-spoke {
+  fill: none;
+  stroke: #94a3b8;
+  stroke-width: 1.2;
+}
+
+.diagram .iso-spoke {
+  stroke: #8b929c;
+  stroke-width: 2;
+}
+
+.diagram .iso-thread {
+  fill: none;
+  stroke: #cbd5e1;
+  stroke-width: 0.8;
+}
+
+.diagram .iso-belt {
+  fill: none;
+  stroke: #111827;
+  stroke-width: 1.6;
+}
+
+.diagram .iso-spring {
+  fill: none;
+  stroke: var(--phase-5);
+  stroke-width: 1.6;
+}
+
+.diagram .iso-flow {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.diagram .iso-flow--cold { stroke: #38bdf8; fill: #38bdf8; }
+.diagram .iso-flow--hot { stroke: #fb923c; fill: #fb923c; }
+.diagram .iso-flow--mid { stroke: #facc15; fill: #facc15; }
+.diagram .iso-flow.iso-flow--cold,
+.diagram .iso-flow.iso-flow--hot,
+.diagram .iso-flow.iso-flow--mid { fill: none; }
+
+.diagram .iso-tag--warn {
+  stroke: var(--phase-6);
+}
+
+.diagram .iso-tag--green {
+  stroke: var(--phase-3);
+}
+
+.diagram .iso-part[data-active] .iso-tag--warn {
+  fill: rgba(251, 146, 60, 0.25);
+  stroke: var(--phase-6);
+  stroke-width: 1.6;
+}
+
+.diagram .iso-part[data-active] .iso-tag--green {
+  fill: rgba(52, 211, 153, 0.22);
+  stroke: var(--phase-3);
+  stroke-width: 1.6;
+}
+
+/* Line plot */
+.vplot {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font-mono);
+}
+
+.vplot__grid {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+
+.vplot__axis {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.2;
+}
+
+.vplot__tick,
+.vplot__name {
+  fill: var(--text-3);
+  font-size: 11px;
+}
+
+.vplot__name {
+  fill: var(--text-2);
+}
+
+.vplot__line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.vplot__line--muted {
+  stroke: var(--gold);
+  stroke-dasharray: 7 5;
+}
+
+.vplot__mark {
+  fill: var(--accent);
+}
+
+.vplot__mark--muted {
+  fill: var(--gold);
+}
+
+.vplot__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+
+.vplot__key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.vplot__key span {
+  width: 22px;
+  border-top: 3px solid var(--accent);
+}
+
+.vplot__key--muted span {
+  border-top: 3px dashed var(--gold);
+}
+
+/* Several views behind one segmented control */
+.viz-set__view > .viz {
+  margin-top: 0;
+}
+
 .viz__parts {
   display: flex;
   flex-wrap: wrap;

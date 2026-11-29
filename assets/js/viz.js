@@ -10,11 +10,17 @@
    - { type: 'chart', label, views: [{ label, caption, unit, max, ref, bars }] }
        Horizontal bar chart; several views switch with a segmented control.
        bars: [{ label, value, display?, accent? }], ref: { value, label }.
-   - { type: 'diagram', svg, label, parts: [{ id, label, text }] }
-       Block diagram drawn by DIAGRAMS[svg]; every element tagged with
-       data-part="<id>" highlights when its part is selected (chips or click).
+   - { type: 'diagram', svg, label, alt, parts: [{ id, label, text }] }
+       Drawing registered by assets/js/drawings.js (2D block diagram or
+       isometric 3D scene); every element tagged with data-part="<id>"
+       highlights when its part is selected (chips or click).
+   - { type: 'plot', label, x, y, series: [{ label, points, muted, marker }] }
+       Line plot (e.g. vehicle trajectories).
+   - { type: 'set', label, views: [viz, …] }
+       Several of the above behind one segmented control (each view's `tab`
+       or `label` names its button).
    Diagrams and the dialog artwork are always dark (scope palette), like the
-   hero oscilloscope; charts and text follow the light/dark theme.
+   hero oscilloscope; charts, plots and text follow the light/dark theme.
    ========================================================================== */
 (function () {
   'use strict';
@@ -92,39 +98,129 @@
   };
 
   /* ---------------------------------------------------------------------------
-     Block diagrams (viewBox 480 wide). Helpers keep every builder declarative.
+     Line plot (follows the theme, like the bar charts)
+     spec: { type: 'plot', label, caption, x: { label, min, max, step },
+             y: { label, min, max, step }, series: [{ label, points, muted, marker }], note }
      ------------------------------------------------------------------------ */
-  const box = (part, x, y, w, h, title, sub, extra = '') => `
+  const smooth = (pts) => {
+    // Catmull-Rom spline through the points, as cubic Bézier segments.
+    let d = `M${pts[0][0]} ${pts[0][1]}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i];
+      const p1 = pts[i];
+      const p2 = pts[i + 1];
+      const p3 = pts[i + 2] || p2;
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+      const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      d += `C${c1.map(r1).join(' ')} ${c2.map(r1).join(' ')} ${p2.map(r1).join(' ')}`;
+    }
+    return d;
+  };
+  const r1 = (v) => Math.round(v * 10) / 10;
+
+  V.plot = (spec) => {
+    const series = (spec.series || []).filter((s) => s && Array.isArray(s.points) && s.points.length > 1);
+    if (!series.length) return '';
+    const W = 480;
+    const H = spec.height || 300;
+    const m = { l: 44, r: 16, t: 14, b: 40 };
+    const { x, y } = spec;
+    const sx = (v) => m.l + ((v - x.min) / (x.max - x.min)) * (W - m.l - m.r);
+    const sy = (v) => H - m.b - ((v - y.min) / (y.max - y.min)) * (H - m.t - m.b);
+    let grid = '';
+    for (let v = x.min; v <= x.max + 1e-9; v += x.step) {
+      grid += `<path class="vplot__grid" d="M${r1(sx(v))} ${m.t}V${H - m.b}"/><text class="vplot__tick" x="${r1(sx(v))}" y="${H - m.b + 16}" text-anchor="middle">${v}</text>`;
+    }
+    for (let v = y.min; v <= y.max + 1e-9; v += y.step) {
+      grid += `<path class="vplot__grid" d="M${m.l} ${r1(sy(v))}H${W - m.r}"/><text class="vplot__tick" x="${m.l - 8}" y="${r1(sy(v)) + 4}" text-anchor="end">${v}</text>`;
+    }
+    const lines = series
+      .map((s, i) => {
+        const pts = s.points.map(([a, b]) => [sx(a), sy(b)]);
+        const cls = s.muted ? 'vplot__line vplot__line--muted' : 'vplot__line';
+        let marker = '';
+        if (s.marker) {
+          // A small car-like arrowhead at the end of the path, pointing along the last segment.
+          const [p, q] = pts.slice(-2);
+          const a = Math.atan2(q[1] - p[1], q[0] - p[0]);
+          const tip = (dx, dy) => [q[0] + dx * Math.cos(a) - dy * Math.sin(a), q[1] + dx * Math.sin(a) + dy * Math.cos(a)].map(r1).join(' ');
+          marker = `<path class="${s.muted ? 'vplot__mark vplot__mark--muted' : 'vplot__mark'}" d="M${tip(9, 0)}L${tip(-5, -6)}L${tip(-2, 0)}L${tip(-5, 6)}Z"/>`;
+        }
+        return `<path class="${cls}" d="${smooth(pts)}"/>${marker}`;
+      })
+      .join('');
+    const legend = series
+      .map((s) => `<span class="vplot__key${s.muted ? ' vplot__key--muted' : ''}"><span aria-hidden="true"></span>${esc(s.label)}</span>`)
+      .join('');
+    return `
+      <figure class="viz viz--plot" data-viz="plot">
+        ${spec.label ? `<figcaption class="viz__title">${esc(spec.label)}</figcaption>` : ''}
+        ${spec.caption ? `<p class="vchart__caption">${md(spec.caption)}</p>` : ''}
+        <svg class="vplot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(spec.alt || spec.label || 'Plot')}" focusable="false">
+          ${grid}
+          <path class="vplot__axis" d="M${m.l} ${m.t}V${H - m.b}H${W - m.r}"/>
+          ${lines}
+          <text class="vplot__name" x="${(W + m.l - m.r) / 2}" y="${H - 6}" text-anchor="middle">${esc(x.label)}</text>
+          <text class="vplot__name" x="12" y="${(H - m.b + m.t) / 2}" text-anchor="middle" transform="rotate(-90 12 ${(H - m.b + m.t) / 2})">${esc(y.label)}</text>
+        </svg>
+        <p class="vplot__legend">${legend}</p>
+        ${spec.note ? `<p class="viz__note">${md(spec.note)}</p>` : ''}
+      </figure>`;
+  };
+
+  /* ---------------------------------------------------------------------------
+     Drawing kit shared by assets/js/drawings.js (2D block diagrams, viewBox
+     480 wide, and isometric 3D scenes).
+     ------------------------------------------------------------------------ */
+  const kit = {};
+  kit.box = (part, x, y, w, h, title, sub, extra = '', cls = '') => `
     <g class="d-node" data-part="${part}">
-      <rect class="d-box" x="${x}" y="${y}" width="${w}" height="${h}" rx="7"/>
+      <rect class="d-box ${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="7"/>
       <text class="d-title" x="${x + w / 2}" y="${y + h / 2 + (sub ? -3 : 5)}">${title}</text>
       ${sub ? `<text class="d-sub" x="${x + w / 2}" y="${y + h / 2 + 13}">${sub}</text>` : ''}
       ${extra}
     </g>`;
-  const wire = (d, cls = '') => `<path class="d-wire ${cls}" d="${d}"/>`;
-  const arrow = (x, y, dir = 'right') => {
+  kit.wire = (d, cls = '') => `<path class="d-wire ${cls}" d="${d}"/>`;
+  kit.arrow = (x, y, dir = 'right', cls = '') => {
     const r = { right: `M${x} ${y}l-7 -4v8z`, left: `M${x} ${y}l7 -4v8z`, down: `M${x} ${y}l-4 -7h8z`, up: `M${x} ${y}l-4 7h8z` };
-    return `<path class="d-head" d="${r[dir]}"/>`;
+    return `<path class="d-head ${cls}" d="${r[dir]}"/>`;
   };
-  const label = (x, y, text, cls = '') => `<text class="d-label ${cls}" x="${x}" y="${y}">${text}</text>`;
-  const coil = (x0, x1, y, cls) => {
+  kit.label = (x, y, text, cls = '') => `<text class="d-label ${cls}" x="${x}" y="${y}">${text}</text>`;
+  /** Text with a subscript and an optional superscript: sub('i', 'q', '*'). */
+  kit.sub = (base, s, sup = '') => `${base}<tspan class="d-subscript" dy="3">${s}</tspan><tspan dy="-3">${sup || '​'}</tspan>`;
+  kit.coil = (x0, x1, y, cls) => {
     const n = 4;
     const w = (x1 - x0) / n;
     let d = `M${x0} ${y}`;
     for (let i = 0; i < n; i++) d += `c0 -12 ${w} -12 ${w} 0`;
     return `<path class="d-coil ${cls}" d="${d}"/>`;
   };
+  /** Vertical coil from y0 down to y1 (bumps to the right). */
+  kit.coilV = (x, y0, y1, cls) => {
+    const n = 4;
+    const h = (y1 - y0) / n;
+    let d = `M${x} ${y0}`;
+    for (let i = 0; i < n; i++) d += `c10 0 10 ${h} 0 ${h}`;
+    return `<path class="d-coil ${cls}" d="${d}"/>`;
+  };
+  /** Resistor zigzag between two points on a horizontal line. */
+  kit.resistor = (x0, x1, y, cls = '') => {
+    const n = 6;
+    const w = (x1 - x0) / n;
+    let d = `M${x0} ${y}`;
+    for (let i = 0; i < n; i++) d += `L${x0 + w * (i + 0.5)} ${y + (i % 2 ? 5 : -5)}`;
+    return `<path class="d-wire ${cls}" d="${d}L${x1} ${y}"/>`;
+  };
 
-  /* ---------------------------------------------------------------------------
-     Isometric 3D scenes (test benches). Shapes are declared in 3D units, drawn
-     back to front, then the whole scene is fitted into the 480-wide viewBox.
-     Axes: x along the bench (right-down), z towards the viewer (left-down), y up.
-     ------------------------------------------------------------------------ */
+  /* Isometric scenes. Shapes are declared in 3D units, drawn in the order they are
+     declared (back to front), then the whole scene is fitted into the viewBox.
+     Axes: x along the bench (right-down), z towards the viewer (left-down), y up. */
   const shade = (hex, k) => {
     const n = parseInt(hex.slice(1), 16);
     const ch = (v) => Math.max(0, Math.min(255, Math.round(v * k)));
     return `rgb(${ch(n >> 16)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
   };
+  kit.shade = shade;
 
   const hull = (pts) => {
     const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -143,8 +239,17 @@
     return lower.slice(0, -1).concat(upper.slice(0, -1));
   };
 
+  // Point of a circle of radius r around an axis ('x', 'y' or 'z') through (u, v), at axial position a.
+  const onAxis = (axis, a, u, v, r, t) => {
+    const cu = u + r * Math.cos(t);
+    const cv = v + r * Math.sin(t);
+    if (axis === 'x') return [a, cv, cu]; // u = z, v = y
+    if (axis === 'y') return [cu, a, cv]; // u = x, v = z
+    return [cu, cv, a]; // 'z': u = x, v = y
+  };
+
   /** Collects 2D primitives in projected (unfitted) coordinates. */
-  const scene = () => {
+  kit.scene = () => {
     const items = [];
     const P = (x, y, z) => [(x - z) * 0.866, (x + z) * 0.5 - y];
     let group = null;
@@ -158,84 +263,133 @@
         items.push(group);
         group = null;
       },
-      poly(points3, fill, stroke = 'rgba(8,14,26,0.55)') {
-        push({ t: 'poly', pts: points3.map((q) => P(...q)), fill, stroke });
+      poly(points3, fill, stroke = 'rgba(8,14,26,0.55)', opts = {}) {
+        push({ t: 'poly', pts: points3.map((q) => P(...q)), fill, stroke, ...opts });
       },
       line(a, b, cls, color) {
         push({ t: 'line', pts: [P(...a), P(...b)], cls, color });
       },
+      path(points3, cls, color) {
+        push({ t: 'path', pts: points3.map((q) => P(...q)), cls, color });
+      },
+      arrow(a, b, cls) {
+        push({ t: 'arrow', pts: [P(...a), P(...b)], cls });
+      },
       box(x, y, z, w, h, d, color, opts = {}) {
-        api.poly([[x, y + h, z], [x + w, y + h, z], [x + w, y + h, z + d], [x, y + h, z + d]], opts.top || shade(color, 1.22));
-        api.poly([[x, y, z + d], [x + w, y, z + d], [x + w, y + h, z + d], [x, y + h, z + d]], opts.front || color);
-        api.poly([[x + w, y, z], [x + w, y, z + d], [x + w, y + h, z + d], [x + w, y + h, z]], opts.side || shade(color, 0.72));
+        const o = opts.opacity !== undefined ? { opacity: opts.opacity } : {};
+        api.poly([[x, y + h, z], [x + w, y + h, z], [x + w, y + h, z + d], [x, y + h, z + d]], opts.top || shade(color, 1.22), undefined, o);
+        api.poly([[x, y, z + d], [x + w, y, z + d], [x + w, y + h, z + d], [x, y + h, z + d]], opts.front || color, undefined, o);
+        api.poly([[x + w, y, z], [x + w, y, z + d], [x + w, y + h, z + d], [x + w, y + h, z]], opts.side || shade(color, 0.72), undefined, o);
+      },
+      /** Flat disc perpendicular to an axis (a face of a cylinder, a cell end, a hole). */
+      disc(axis, a, u, v, r, fill, stroke = 'rgba(8,14,26,0.6)', opts = {}) {
+        const n = opts.n || 20;
+        const pts = [];
+        for (let i = 0; i < n; i++) pts.push(onAxis(axis, a, u, v, r, (Math.PI * 2 * i) / n));
+        api.poly(pts, fill, stroke, opts);
+      },
+      /** Cylinder along an axis from a0 to a1 (a1 is the end that faces the viewer). */
+      cyl(axis, a0, a1, u, v, r, color, opts = {}) {
+        const n = opts.n || 24;
+        const ring = (a) => Array.from({ length: n }, (_, i) => onAxis(axis, a, u, v, r, (Math.PI * 2 * i) / n));
+        const body = hull(ring(a0).concat(ring(a1)).map((q) => P(...q)));
+        push({ t: 'poly', pts: body, fill: color, stroke: 'rgba(8,14,26,0.6)', opacity: opts.opacity });
+        push({ t: 'poly', pts: ring(a1).map((q) => P(...q)), fill: opts.cap || shade(color, axis === 'y' ? 1.2 : 0.8), stroke: 'rgba(8,14,26,0.6)', opacity: opts.opacity });
       },
       // Horizontal cylinder along x (an electric machine), with cooling fins and a visible end cap.
       cylinder(x0, x1, yc, zc, r, color, opts = {}) {
-        const ring = (x) => {
-          const pts = [];
-          for (let i = 0; i < 28; i++) {
-            const t = (Math.PI * 2 * i) / 28;
-            pts.push([x, yc + r * Math.sin(t), zc + r * Math.cos(t)]);
-          }
-          return pts;
-        };
-        const a = ring(x0);
-        const b = ring(x1);
-        push({ t: 'poly', pts: hull(a.concat(b).map((q) => P(...q))), fill: color, stroke: 'rgba(8,14,26,0.6)' });
+        const n = 28;
+        const ring = (x) => Array.from({ length: n }, (_, i) => onAxis('x', x, zc, yc, r, (Math.PI * 2 * i) / n));
+        push({ t: 'poly', pts: hull(ring(x0).concat(ring(x1)).map((q) => P(...q))), fill: color, stroke: 'rgba(8,14,26,0.6)' });
         if (opts.fins !== false) {
           for (let i = 0; i < 7; i++) {
             const t = 0.25 + (i / 6) * 1.9; // upper-front quadrant, the visible side
             api.line([x0 + 2, yc + r * Math.sin(t), zc + r * Math.cos(t)], [x1 - 2, yc + r * Math.sin(t), zc + r * Math.cos(t)], 'iso-fin');
           }
         }
-        push({ t: 'poly', pts: b.map((q) => P(...q)), fill: shade(color, 0.8), stroke: 'rgba(8,14,26,0.6)' });
-        if (opts.shaft) {
-          const s = [];
-          for (let i = 0; i < 16; i++) {
-            const t = (Math.PI * 2 * i) / 16;
-            s.push([x1 + opts.shaft, yc + r * 0.16 * Math.sin(t), zc + r * 0.16 * Math.cos(t)]);
-          }
-          push({ t: 'poly', pts: hull(s.concat(s.map((q) => [x1, q[1], q[2]])).map((q) => P(...q))), fill: '#9aa6b8', stroke: 'rgba(8,14,26,0.6)' });
-        }
+        push({ t: 'poly', pts: ring(x1).map((q) => P(...q)), fill: shade(color, 0.8), stroke: 'rgba(8,14,26,0.6)' });
+        if (opts.shaft) api.cyl('x', x1, x1 + opts.shaft, zc, yc, r * 0.16, '#9aa6b8', { n: 16 });
       },
-      label(text, at, dx, dy) {
-        push({ t: 'label', text, at: P(...at), dx, dy });
+      label(text, at, dx, dy, cls) {
+        push({ t: 'label', text, at: P(...at), dx, dy, cls });
       },
     };
     return api;
   };
 
   /** Fits a scene into the viewBox and returns SVG markup. */
-  const renderScene = (sc, W, H, margin = 14) => {
-    const all = [];
+  const labelWidth = (text) => text.length * 6.3 + 10;
+
+  kit.renderScene = (sc, W, H, margin = 10) => {
+    // Fit constraints: projected point p plus a fixed pixel offset c, so that the
+    // callout labels (fixed size) stay inside the viewBox as well as the geometry.
+    const fx = [];
+    const fy = [];
     const walk = (list) =>
       list.forEach((it) => {
         if (it.items) walk(it.items);
-        else if (it.t !== 'label') all.push(...it.pts);
+        else if (it.t === 'label') {
+          const left = it.dx < 0 ? it.dx - labelWidth(it.text) : it.dx;
+          [0, left, left + labelWidth(it.text)].forEach((c) => fx.push([it.at[0], c]));
+          [0, it.dy - 9, it.dy + 7].forEach((c) => fy.push([it.at[1], c]));
+        } else
+          it.pts.forEach(([x, y]) => {
+            fx.push([x, 0]);
+            fy.push([y, 0]);
+          });
       });
     walk(sc.items);
-    const xs = all.map((p) => p[0]);
-    const ys = all.map((p) => p[1]);
-    const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const k = Math.min((W - 2 * margin) / (maxX - minX), (H - 2 * margin) / (maxY - minY));
-    const ox = (W - (maxX - minX) * k) / 2 - minX * k;
-    const oy = (H - (maxY - minY) * k) / 2 - minY * k;
-    const T = ([x, y]) => [Math.round((x * k + ox) * 10) / 10, Math.round((y * k + oy) * 10) / 10];
+    const span = (list, k) => {
+      let lo = Infinity;
+      let hi = -Infinity;
+      list.forEach(([p, c]) => {
+        lo = Math.min(lo, p * k + c);
+        hi = Math.max(hi, p * k + c);
+      });
+      return [lo, hi];
+    };
+    const fits = (k) => {
+      const [x0, x1] = span(fx, k);
+      const [y0, y1] = span(fy, k);
+      return x1 - x0 <= W - 2 * margin && y1 - y0 <= H - 2 * margin;
+    };
+    let lo = 0;
+    let hi = 50;
+    for (let i = 0; i < 40; i++) {
+      const mid = (lo + hi) / 2;
+      if (fits(mid)) lo = mid;
+      else hi = mid;
+    }
+    // If the callouts alone are wider than the viewBox, fit the geometry only.
+    const k = lo > 1e-3 ? lo : Math.min((W - 2 * margin) / Math.max(1e-6, span(fx.filter((q) => !q[1]), 1)[1] - span(fx.filter((q) => !q[1]), 1)[0]), (H - 2 * margin) / Math.max(1e-6, span(fy.filter((q) => !q[1]), 1)[1] - span(fy.filter((q) => !q[1]), 1)[0]));
+    const [x0, x1] = span(fx, k);
+    const [y0, y1] = span(fy, k);
+    const ox = (W - x1 - x0) / 2;
+    const oy = (H - y1 - y0) / 2;
+    const T = ([x, y]) => [r1(x * k + ox), r1(y * k + oy)];
     const draw = (it) => {
-      if (it.t === 'poly') return `<path class="iso-face" d="M${it.pts.map((p) => T(p).join(' ')).join('L')}Z" fill="${it.fill}" stroke="${it.stroke}"/>`;
-      if (it.t === 'line') {
+      if (it.t === 'poly') {
+        const extra = (it.opacity !== undefined ? ` fill-opacity="${it.opacity}"` : '') + (it.dash ? ` stroke-dasharray="${it.dash}"` : '');
+        return `<path class="iso-face${it.cls ? ` ${it.cls}` : ''}" d="M${it.pts.map((p) => T(p).join(' ')).join('L')}Z" fill="${it.fill}" stroke="${it.stroke}"${extra}/>`;
+      }
+      if (it.t === 'line' || it.t === 'path') {
+        return `<path class="${it.cls || 'iso-line'}" d="M${it.pts.map((p) => T(p).join(' ')).join('L')}"${it.color ? ` stroke="${it.color}"` : ''}/>`;
+      }
+      if (it.t === 'arrow') {
         const [a, b] = it.pts.map(T);
-        return `<path class="${it.cls || 'iso-line'}" d="M${a[0]} ${a[1]}L${b[0]} ${b[1]}"${it.color ? ` stroke="${it.color}"` : ''}/>`;
+        const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+        const p = (l, w) => [r1(b[0] - l * Math.cos(ang) + w * Math.sin(ang)), r1(b[1] - l * Math.sin(ang) - w * Math.cos(ang))].join(' ');
+        return `<path class="iso-flow ${it.cls || ''}" d="M${a.join(' ')}L${p(4, 0)}"/><path class="iso-flow-head ${it.cls || ''}" d="M${b.join(' ')}L${p(7, 3.5)}L${p(7, -3.5)}Z"/>`;
       }
       if (it.t === 'label') {
         const [x, y] = T(it.at);
         const lx = x + it.dx;
         const ly = y + it.dy;
-        const wText = it.text.length * 6.3 + 10;
+        const wText = labelWidth(it.text);
         const left = it.dx < 0 ? lx - wText : lx;
         return `<path class="iso-leader" d="M${x} ${y}L${lx} ${ly}"/><circle class="iso-anchor" cx="${x}" cy="${y}" r="2.2"/>
-          <rect class="iso-tag" x="${left}" y="${ly - 9}" width="${wText}" height="16" rx="4"/>
-          <text class="iso-text" x="${left + 5}" y="${ly + 3}">${it.text}</text>`;
+          <rect class="iso-tag${it.cls ? ` iso-tag--${it.cls}` : ''}" x="${r1(left)}" y="${ly - 9}" width="${r1(wText)}" height="16" rx="4"/>
+          <text class="iso-text" x="${r1(left + 5)}" y="${ly + 3}">${it.text}</text>`;
       }
       return '';
     };
@@ -247,258 +401,39 @@
         out.push(`<g class="d-node iso-part" data-part="${it.id}">${it.items.filter((x) => x.t !== 'label').map(draw).join('')}</g>`);
         const ls = it.items.filter((x) => x.t === 'label');
         if (ls.length) labels.push(`<g class="d-node iso-part" data-part="${it.id}">${ls.map(draw).join('')}</g>`);
-      } else out.push(draw(it));
+      } else if (it.t === 'label') labels.push(draw(it));
+      else out.push(draw(it));
     });
     return out.join('') + labels.join('');
   };
 
-  const ISO = {
-    // Nine-phase bench, Lab 32 (School of Industrial Engineering, University of Málaga)
-    bench9() {
-      const s = scene();
-      // Back table with the power electronics and the control desk
-      s.box(-20, 0, -95, 250, 2, 40, '#1d2638');
-      [[-16, -92], [222, -92], [-16, -59], [222, -59]].forEach(([x, z]) => s.box(x, 0, z, 3, 62, 3, '#5b6474'));
-      s.box(-20, 62, -95, 250, 4, 40, '#8a6d4c');
-      s.part('dsp', () => {
-        s.box(-8, 66, -86, 34, 3, 16, '#2b3445');
-        s.box(-4, 69, -84, 2, 10, 2, '#2b3445');
-        s.box(-12, 79, -86, 22, 20, 2, '#111827', { front: '#1e3a5f' });
-        s.box(12, 79, -84, 18, 16, 2, '#111827', { front: '#1e3a5f' });
-        s.box(0, 66, -70, 14, 2, 8, '#3b82f6');
-        s.label('Control desk + DSP', [-12, 92, -85], -12, 6);
-      });
-      s.part('vsc', () => {
-        s.box(50, 66, -90, 46, 58, 30, '#b8c4b0');
-        s.line([56, 116, -60], [90, 116, -60], 'iso-detail');
-        s.label('SiC converter (9φ)', [60, 124, -75], -18, -18);
-      });
-      s.part('q2a', () => {
-        s.box(106, 66, -86, 16, 24, 14, '#2f6fd0');
-        s.box(109, 80, -72.5, 10, 6, 0.5, '#93c5fd');
-        s.label('Q2A drive', [114, 90, -79], 26, -64);
-      });
-      s.part('brake', () => {
-        s.box(126, 66, -84, 14, 20, 12, '#8a94a6');
-        s.label('Braking unit', [133, 86, -78], 44, -40);
-      });
-      s.part('dc', () => {
-        s.box(152, 66, -90, 54, 36, 30, '#d7dce3');
-        for (let i = 0; i < 9; i++) s.line([158 + i * 5, 70, -60], [158 + i * 5, 96, -60], 'iso-grille');
-        s.label('DC source', [192, 98, -75], 30, -6);
-      });
-      s.part('resistor', () => {
-        s.box(204, 0, -46, 10, 34, 8, '#3a3f4a');
-        for (let i = 0; i < 4; i++) s.line([205 + i * 2.6, 3, -38], [205 + i * 2.6, 32, -38], 'iso-fin');
-        s.label('Resistor', [214, 20, -42], 22, 18);
-      });
-      // Bed plate with safety stripes
-      s.box(0, 0, -20, 200, 14, 56, '#151b26');
-      for (let i = 0; i < 4; i++) s.poly([[78 + i * 9, 14.1, 0], [84 + i * 9, 14.1, 0], [80 + i * 9, 14.1, 12], [74 + i * 9, 14.1, 12]], '#facc15', 'none');
-      s.part('pmsm', () => {
-        s.box(18, 14, -6, 46, 6, 28, '#2a3446');
-        s.cylinder(14, 66, 40, 8, 20, '#4a5870', { shaft: 8 });
-        s.box(30, 58, -2, 18, 10, 16, '#4a5870');
-        s.label('Nine-phase PMSM', [30, 60, 14], -24, 26);
-      });
-      s.part('coupling', () => {
-        s.cylinder(74, 88, 40, 8, 7, '#facc15', { fins: false });
-        s.label('Coupling', [82, 46, 14], -12, 52);
-      });
-      s.part('im', () => {
-        s.box(100, 14, -10, 74, 6, 36, '#2a3446');
-        s.cylinder(88, 186, 46, 8, 27, '#4a5870');
-        s.box(116, 72, -6, 22, 8, 18, '#4a5870');
-        s.label('Induction machine (3φ)', [150, 52, 30], 18, 18);
-      });
-      return renderScene(s, 480, 300);
-    },
-
-    // Six-phase bench, Lab 3507 (University of Málaga), where the MSc results were measured
-    bench6() {
-      const s = scene();
-      s.part('res', () => {
-        s.box(-44, 0, -60, 36, 4, 26, '#6b7280');
-        for (let i = 0; i < 5; i++) s.box(-40 + i * 7, 4, -50, 4, 40, 4, '#8b9a7a');
-        s.box(-42, 6, -36, 32, 10, 4, '#d4a017');
-        s.label('Load resistors', [-26, 44, -48], -10, -30);
-      });
-      s.part('control', () => {
-        s.box(38, 0, -88, 3, 120, 3, '#9aa3b2');
-        s.box(84, 0, -88, 3, 120, 3, '#9aa3b2');
-        s.box(36, 74, -90, 54, 64, 16, '#c7ccd4');
-        s.box(52, 104, -74, 22, 8, 0.6, '#1f2937');
-      });
-      s.part('conv', () => {
-        s.box(150, 0, -90, 3, 118, 3, '#9aa3b2');
-        s.box(196, 0, -90, 3, 118, 3, '#9aa3b2');
-        s.box(146, 64, -92, 56, 66, 18, '#e9e3e6');
-        s.box(150, 70, -74, 48, 54, 0.6, '#3b2f3a');
-        s.box(155, 98, -73.4, 14, 16, 0.4, '#d6c08f');
-        s.box(176, 80, -73.4, 16, 20, 0.4, '#a7b3c2');
-        s.label('Converters', [174, 130, -83], 12, -12);
-      });
-      s.part('supply', () => {
-        s.box(104, 0, -52, 40, 34, 26, '#e5e7eb');
-        s.box(106, 34, -50, 36, 8, 22, '#efe7c9');
-        s.label('DC supply', [124, 42, -39], 34, -30);
-      });
-      s.box(0, 0, -16, 214, 8, 44, '#3c4656');
-      s.part('m5', () => {
-        s.box(10, 8, -4, 38, 5, 20, '#22304a');
-        s.cylinder(6, 52, 30, 6, 17, '#2b5aa8', { shaft: 6 });
-        s.label('Five-phase machine', [20, 40, 20], -8, 46);
-      });
-      s.part('dcm', () => {
-        s.box(62, 8, -10, 66, 54, 34, '#86b886');
-        s.box(74, 62, -6, 30, 14, 22, '#9cc99c');
-        s.cylinder(128, 140, 32, 7, 7, '#facc15', { fins: false });
-        s.label('DC load machine', [92, 62, 8], 6, -62);
-      });
-      s.part('m6', () => {
-        s.box(152, 8, -6, 48, 5, 26, '#22304a');
-        s.cylinder(140, 206, 34, 7, 22, '#2b5aa8');
-        s.box(158, 56, -2, 16, 9, 14, '#2b5aa8');
-        s.label('Six-phase machine (DUT)', [186, 40, 28], 14, 16);
-      });
-      return renderScene(s, 480, 300);
-    },
+  /* ---------------------------------------------------------------------------
+     Diagram registry. assets/js/drawings.js calls Site.viz.define(name, height,
+     draw); draw(ids) returns SVG markup and receives the set of described part
+     ids, so a drawing can add optional elements when a project describes them.
+     ------------------------------------------------------------------------ */
+  const DIAGRAMS = {};
+  V.kit = kit;
+  V.define = (name, height, draw) => {
+    DIAGRAMS[name] = { height, draw };
   };
-
-  const DIAGRAMS = {
-    // Race EV seen from above: four in-wheel nine-phase drives.
-    ev() {
-      const wheel = (x, y) => `<rect class="d-box d-tyre" x="${x}" y="${y}" width="56" height="26" rx="6"/>`;
-      const motor = (cx, cy) => `<circle class="d-box" cx="${cx}" cy="${cy}" r="15"/><text class="d-sub" x="${cx}" y="${cy + 4}">9φ</text>`;
-      const vsc = (x, y) => `<rect class="d-box" x="${x}" y="${y}" width="34" height="20" rx="4"/><text class="d-sub" x="${x + 17}" y="${y + 14}">VSC</text>`;
-      return `
-        <g class="d-node" data-part="data">
-          <rect class="d-box" x="6" y="8" width="104" height="34" rx="7"/>
-          <text class="d-sub" x="58" y="29">Track data</text>
-        </g>
-        ${wire('M110 25H200V64', 'd-wire--dash')}
-        <g class="d-node" data-part="vehicle">
-          <rect class="d-box d-body" x="84" y="64" width="312" height="132" rx="54"/>
-          <path class="d-wire d-wire--dash" d="M408 130h50"/>${arrow(466, 130)}
-          <text class="d-label" x="412" y="120">heading</text>
-        </g>
-        <g class="d-node" data-part="tyres">${wheel(114, 38)}${wheel(310, 38)}${wheel(114, 196)}${wheel(310, 196)}</g>
-        <g class="d-node" data-part="motors">${motor(142, 86)}${motor(338, 86)}${motor(142, 174)}${motor(338, 174)}</g>
-        <g class="d-node" data-part="converter">${vsc(170, 76)}${vsc(276, 76)}${vsc(170, 164)}${vsc(276, 164)}</g>
-        ${box('battery', 196, 108, 78, 44, 'Battery', '132s5p')}
-        ${box('vcu', 290, 112, 52, 36, 'VCU')}
-        ${wire('M235 108V96H204M235 108V96H276M235 152V164H204M235 152V164H276', 'd-wire--thin')}`;
-    },
-
-    // Isometric test benches (see ISO above).
-    bench9: () => ISO.bench9(),
-    bench6: () => ISO.bench6(),
-
-    // Five-phase open-end winding: two inverters, one DC source.
-    oew() {
-      let windings = '';
-      for (let k = 0; k < 5; k++) {
-        const y = 70 + k * 26;
-        windings += `${wire(`M134 ${y}H196`)}${coil(196, 284, y, `ph${k + 1}`)}${wire(`M284 ${y}H346`)}`;
-        windings += `<circle class="d-dot" cx="134" cy="${y}" r="3"/><circle class="d-dot" cx="346" cy="${y}" r="3"/>`;
-        windings += `<text class="d-label d-label--c ph-text ph${k + 1}" x="240" y="${y - 10}">${'abcde'[k]}</text>`;
-      }
-      return `
-        <g class="d-node" data-part="dc">
-          <path class="d-rail" d="M20 24H460"/><path class="d-rail d-rail--neg" d="M20 222H460"/>
-          <text class="d-label" x="24" y="18">+ Vdc</text><text class="d-label" x="24" y="240">−</text>
-        </g>
-        ${wire('M82 24V50M82 196V222M398 24V50M398 196V222')}
-        ${box('vsc1', 30, 50, 104, 146, 'Inverter 1', 'five legs')}
-        ${box('vsc2', 346, 50, 104, 146, 'Inverter 2', 'five legs')}
-        <g class="d-node" data-part="windings">${windings}<text class="d-sub" x="240" y="204">open-end windings</text></g>`;
-    },
-
-    // Interface boards of the gearbox bench.
-    pcb() {
-      const row1 = [
-        ['sensor', 'LEM', 'sensor'],
-        ['diff', 'Diff. amp', 'OPA2197'],
-        ['filter', 'Filter', '8th order'],
-        ['gain', 'Gain', '×2 / ×4'],
-        ['adc', 'ADC', '16-bit'],
-      ];
-      let out = `<text class="d-label" x="8" y="16">CURRENT SENSING</text><text class="d-label" x="8" y="136">PWM ISOLATION</text>`;
-      row1.forEach(([id, t, s], i) => {
-        const x = 6 + i * 95;
-        out += box(id, x, 26, 82, 46, t, s);
-        if (i) out += wire(`M${x - 13} 49H${x}`) + arrow(x, 49);
-      });
-      out += box('pwm', 6, 148, 120, 46, 'PWM + gate-kill', '14 channels');
-      out += wire('M126 171H172') + arrow(172, 171);
-      out += `<path class="d-barrier" d="M240 138V148M240 194V206"/>`;
-      out += box('iso', 172, 148, 136, 46, 'Digital isolators', '±100 kV/µs');
-      out += wire('M308 171H354') + arrow(354, 171);
-      out += box('inv', 354, 148, 120, 46, '2 inverters', 'Infineon');
-      return out;
-    },
-
-    // Gearbox vibration bench.
-    gearbox() {
-      const gears = `<circle class="d-gear" cx="212" cy="110" r="30"/><circle class="d-gear" cx="262" cy="110" r="20"/>`;
-      return `
-        ${box('control', 140, 6, 200, 34, 'dSPACE MicroLabBox II')}
-        ${wire('M180 40V70H66V84M300 40V70H404V84', 'd-wire--dash')}
-        ${box('motor1', 16, 84, 100, 56, 'Motor 1', 'speed control')}
-        ${wire('M116 112H170', 'd-shaft d-shaft--h')}
-        <g class="d-node" data-part="gearbox">
-          <rect class="d-box" x="170" y="62" width="130" height="96" rx="8"/>
-          ${gears}
-          <text class="d-sub" x="235" y="152">gearbox</text>
-        </g>
-        ${wire('M300 112H354', 'd-shaft d-shaft--h')}
-        ${box('motor2', 354, 84, 110, 56, 'Motor 2', 'PMSM transducer')}
-        ${box('pcbs', 140, 182, 200, 32, 'Interface PCBs')}
-        ${wire('M180 182V170H66V140M300 182V170H404V140', 'd-wire--dash')}`;
-    },
-
-    // Electric Drive Simulator architecture.
-    simulator() {
-      return `
-        <g class="d-node" data-part="params">
-          <rect class="d-box" x="6" y="20" width="104" height="180" rx="8"/>
-          <text class="d-title" x="58" y="44">Parameters</text>
-          ${['Motor', 'Control', 'Converter', 'Sensors', 'Vectors'].map((t, i) => `<text class="d-sub" x="58" y="${72 + i * 24}">${t}</text>`).join('')}
-        </g>
-        ${wire('M110 110H132')}${arrow(132, 110)}
-        <rect class="d-frame" x="132" y="10" width="226" height="200" rx="10"/>
-        <text class="d-label" x="142" y="26">SIMULINK MODEL</text>
-        ${box('control', 146, 34, 198, 44, 'Control', 'MPC · VV-MPC · FOC-PI · V/f')}
-        ${wire('M245 78V92')}${arrow(245, 92, 'down')}
-        ${box('vsc', 146, 92, 198, 44, 'Converter', 'star · open-end · SEW')}
-        ${wire('M245 136V150')}${arrow(245, 150, 'down')}
-        ${box('machine', 146, 150, 198, 44, 'Machine', '5 · 6 · 7 · 9 phases')}
-        ${wire('M358 110H378')}${arrow(378, 110)}
-        <g class="d-node" data-part="results">
-          <rect class="d-box" x="378" y="20" width="96" height="180" rx="8"/>
-          <text class="d-title" x="426" y="44">Results</text>
-          ${['Metrics', 'FFT / THD', 'Plots'].map((t, i) => `<text class="d-sub" x="426" y="${80 + i * 30}">${t}</text>`).join('')}
-        </g>`;
-    },
-  };
-
-  const HEIGHTS = { ev: 232, bench9: 300, bench6: 300, oew: 248, pcb: 204, gearbox: 220, simulator: 214 };
 
   V.diagram = (spec) => {
-    const draw = DIAGRAMS[spec.svg];
-    if (!draw) return '';
+    const def = DIAGRAMS[spec.svg];
+    if (!def) return '';
     const parts = spec.parts || [];
     const ids = new Set(parts.map((p) => p.id));
     const first = parts[0] ? parts[0].id : '';
     // Elements of undescribed parts stay visible but are not interactive.
-    const svg = draw()
+    const svg = def
+      .draw(ids)
       .replace(/data-part="([^"]+)"/g, (m, id) => (ids.has(id) ? m : `data-part-off="${id}"`))
       .replace(new RegExp(`data-part="${reEsc(first)}"`, 'g'), (m) => `${m} data-active`);
     return `
       <figure class="viz viz--diagram" data-viz="diagram">
         ${spec.label ? `<figcaption class="viz__title">${esc(spec.label)}</figcaption>` : ''}
         <div class="viz__screen">
-          <svg class="diagram" viewBox="0 0 480 ${HEIGHTS[spec.svg] || 220}" role="img" aria-label="${esc(spec.alt || spec.label || 'Diagram')}" focusable="false">${svg}</svg>
+          <svg class="diagram" viewBox="0 0 480 ${def.height}" role="img" aria-label="${esc(spec.alt || spec.label || 'Diagram')}" focusable="false">${svg}</svg>
         </div>
         <div class="viz__parts" role="group" aria-label="Select a component">
           ${parts
@@ -538,7 +473,26 @@
           .join('')}</div>`
       : '';
 
-  V.render = (spec) => (spec.type === 'chart' ? V.chart(spec) : spec.type === 'diagram' ? V.diagram(spec) : '');
+  /** Several views (diagrams, charts or plots) behind one segmented control. */
+  V.set = (spec) => {
+    const views = (spec.views || []).filter(Boolean);
+    if (!views.length) return '';
+    return `
+      <div class="viz viz--set" data-viz="set">
+        ${spec.label ? `<p class="viz__title">${esc(spec.label)}</p>` : ''}
+        ${segmented(views.map((v) => v.tab || v.label), spec.label || 'Views')}
+        ${views.map((v, i) => `<div class="viz-set__view" data-view="${i}"${i ? ' hidden' : ''}>${V.render(v)}</div>`).join('')}
+      </div>`;
+  };
+
+  V.render = (spec) => {
+    if (!spec) return '';
+    if (spec.type === 'chart') return V.chart(spec);
+    if (spec.type === 'diagram') return V.diagram(spec);
+    if (spec.type === 'plot') return V.plot(spec);
+    if (spec.type === 'set') return V.set(spec);
+    return '';
+  };
 
   /** A block of text, bullets, interactive views and figures. */
   V.block = (b) => `
@@ -588,8 +542,12 @@
       const seg = event.target.closest('[data-seg]');
       if (seg) {
         const viz = seg.closest('[data-viz]');
-        viz.querySelectorAll('[data-seg]').forEach((b) => b.setAttribute('aria-pressed', String(b === seg)));
-        viz.querySelectorAll('[data-view]').forEach((v) => (v.hidden = v.dataset.view !== seg.dataset.seg));
+        const own = (el) => el.closest('[data-viz]') === viz;
+        viz.querySelectorAll('[data-seg]').forEach((b) => own(b) && b.setAttribute('aria-pressed', String(b === seg)));
+        viz.querySelectorAll('[data-view]').forEach((v) => {
+          if (v.parentElement.closest('[data-viz]') === viz) v.hidden = v.dataset.view !== seg.dataset.seg;
+        });
+        V.mount(viz);
         return;
       }
       const tab = event.target.closest('[role="tab"]');
@@ -627,7 +585,8 @@
       if (el.scrollWidth > el.clientWidth + 1) {
         el.tabIndex = 0;
         el.setAttribute('role', 'region');
-        el.setAttribute('aria-label', 'Diagram, scroll sideways to see all of it');
+        const title = el.closest('.viz') && el.closest('.viz').querySelector('.viz__title');
+        el.setAttribute('aria-label', `${title ? title.textContent.trim() : 'Diagram'}: scroll sideways to see all of it`);
       } else {
         el.removeAttribute('tabindex');
         el.removeAttribute('role');

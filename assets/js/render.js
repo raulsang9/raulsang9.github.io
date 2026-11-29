@@ -625,31 +625,6 @@
         <text class="g-text" x="120" y="146">i, ω feedback</text>`;
     },
 
-    torque() {
-      const x0 = 34;
-      const y0 = 136;
-      const base = 130;
-      const tmax = 46;
-      let env = `M${x0} ${tmax}H${base}`;
-      for (let x = base; x <= 300; x += 6) {
-        const t = (tmax - y0) * (base - x0) / (x - x0);
-        env += `L${x} ${f(y0 + t)}`;
-      }
-      const area = `${env}V${y0}H${x0}Z`;
-      const points = [[70, 70], [112, 54], [150, 66], [196, 88], [240, 102]]
-        .map(([x, y]) => `<circle class="g-dot g-dot--main" cx="${x}" cy="${y}" r="3"/>`)
-        .join('');
-      return `
-        <path class="g-area" d="${area}"/>
-        <path class="g-axis" d="M${x0} 18V${y0}H306"/>
-        <path class="g-main g-thick" d="${env}"/>
-        <path class="g-alt g-dash" d="M${base} ${tmax}V${y0}"/>
-        <path class="g-soft" d="M70 70Q112 48 150 66T240 102"/>
-        ${points}
-        <text class="g-text" x="${x0 + 6}" y="28">T</text>
-        <text class="g-text" x="292" y="${y0 - 6}">ω</text>`;
-    },
-
     inverter({ legs = 5 } = {}) {
       const top = 30;
       const bottom = 130;
@@ -744,19 +719,39 @@
         <text class="g-text" x="206" y="26">TE(t)</text>`;
     },
 
-    // Five-phase open-end winding: each phase winding sits between two inverters.
+    // Five-phase open-end winding: the same topology as the dialog diagram, in miniature.
     oew() {
-      let out = `<path class="g-main g-thick" d="M24 22H296"/><path class="g-alt g-thick" d="M24 138H296"/>`;
-      out += `<rect class="g-switch" x="34" y="34" width="56" height="92" rx="6"/><rect class="g-switch" x="230" y="34" width="56" height="92" rx="6"/>`;
-      out += `<path class="g-axis" d="M62 22V34M62 126V138M258 22V34M258 126V138"/>`;
-      for (let k = 0; k < 5; k++) {
-        const y = 46 + k * 17;
-        let d = `M90 ${y}H118`;
-        for (let i = 0; i < 4; i++) d += `c0 -9 ${21} -9 ${21} 0`;
-        d += 'H230';
-        out += `<path class="g-trace ph${k + 1}" d="${d}"/><circle class="g-dot ph${k + 1}" cx="90" cy="${y}" r="2.4"/><circle class="g-dot ph${k + 1}" cx="230" cy="${y}" r="2.4"/>`;
-      }
-      return out + `<text class="g-text g-text--center" x="62" y="152">VSC 1</text><text class="g-text g-text--center" x="258" y="152">VSC 2</text>`;
+      const legs = [140, 200, 260, 320, 380];
+      const swc = (x, y) => `<rect class="g-switch" x="${x - 7}" y="${y}" width="14" height="24" rx="3"/>`;
+      let out = '<path class="g-main g-thick" d="M40 20H410M40 270H410M40 20V270"/><path class="g-alt g-thick" d="M70 112H410M70 178H410M70 112V178"/>';
+      out += '<path class="g-axis" d="M40 145H50M58 145H70M51 131V159M58 138V152"/>';
+      legs.forEach((x, k) => {
+        out += `<path class="g-axis" d="M${x} 20V26M${x} 50V84M${x} 108V112M${x} 178V182M${x} 206V240M${x} 264V270"/>`;
+        out += swc(x, 26) + swc(x, 84) + swc(x, 182) + swc(x, 240);
+        const xw = x + 18;
+        let c = `M${x} 67H${xw}V132`;
+        for (let i = 0; i < 4; i++) c += 'c10 0 10 8 0 8';
+        c += `V223H${x}`;
+        out += `<path class="g-trace g-thick ph${k + 1}" d="${c}"/><circle class="g-dot ph${k + 1}" cx="${x}" cy="67" r="4"/><circle class="g-dot ph${k + 1}" cx="${x}" cy="223" r="4"/>`;
+      });
+      return `<g transform="translate(36 0) scale(0.55)">${out}</g>`;
+    },
+
+    // Race car seen from above: four in-wheel motors, converters and the battery (as in the EV model).
+    car() {
+      const corners = [[100, 26, 82], [330, 26, 103], [100, 196, 168], [330, 196, 147]];
+      let out = '<path class="g-axis" d="' + corners.map(([x, y, yb]) => { const ye = y < 100 ? y + 28 : y; return `M${x + 14} ${ye}L${x + 22} ${yb}M${x + 42} ${ye}L${x + 34} ${yb}`; }).join('') + '"/>';
+      out += '<path class="g-box g-box--main" d="M66 104L118 96L148 80L300 80L322 98L420 116Q434 125 420 134L322 152L300 170L148 170L118 154L66 146Z"/>';
+      out += '<rect class="g-box" x="34" y="58" width="22" height="134" rx="4"/><rect class="g-box" x="424" y="64" width="20" height="122" rx="4"/>';
+      out += '<ellipse class="g-box" cx="284" cy="125" rx="16" ry="10"/>';
+      corners.forEach(([x, y], i) => {
+        out += `<rect class="g-box" x="${x}" y="${y}" width="56" height="28" rx="7"/>`;
+        out += `<circle class="g-dot ph${[1, 3, 5, 7][i]}" cx="${x + 18}" cy="${y + 14}" r="8"/><rect class="g-switch" x="${x + 36}" y="${y + 8}" width="12" height="12" rx="2"/>`;
+      });
+      [[158, 86], [158, 146], [270, 86], [270, 146]].forEach(([x, y]) => (out += `<rect class="g-chip" x="${x}" y="${y}" width="34" height="18" rx="4"/>`));
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) out += `<rect class="g-cell heat-${2 + ((r + c) % 3)}" x="${200 + c * 11}" y="${106 + r * 13}" width="9" height="11" rx="2"/>`;
+      out += '<path class="g-main g-dash" d="M450 125h18"/><path class="g-fill" d="M478 125l-9 -5v10z"/>';
+      return `<g transform="translate(7 0) scale(0.64)">${out}</g>`;
     },
 
     // Interface board: sensing on one side, PWM crossing an isolation barrier.
