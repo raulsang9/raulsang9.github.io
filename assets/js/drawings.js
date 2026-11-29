@@ -734,7 +734,7 @@
     });
   };
 
-  def('rigHydraulic', 300, () => {
+  def('rigHydraulic', 420, () => {
     const s = scene();
     rigFrame(s);
     s.part('hyd', () => {
@@ -756,10 +756,10 @@
       for (let i = 0; i < 5; i++) s.line([92 + i * 3, 2, 2.1], [92 + i * 3, 14, 2.1], 'iso-fin');
       s.label('Hydraulic unit', [84, 28, -10], 18, 58, 'warn');
     });
-    return renderScene(s, 480, 300);
+    return renderScene(s, 480, 420);
   });
 
-  def('rigElectric', 300, () => {
+  def('rigElectric', 420, () => {
     const s = scene();
     rigFrame(s);
     s.part('battery', () => {
@@ -788,10 +788,10 @@
       s.label('Motor + belt drive', [27, 22, 1], 26, 14, 'green');
     });
     specimen(s);
-    return renderScene(s, 480, 300);
+    return renderScene(s, 480, 420);
   });
 
-  def('portable', 300, () => {
+  def('portable', 420, () => {
     const s = scene();
     s.part('base', () => {
       s.box(-34, 0, -26, 76, 6, 48, '#9aa3b2');
@@ -840,6 +840,6 @@
       [[-5, -5], [13, -5], [-5, 5], [13, 5]].forEach(([x, z]) => s.cyl('y', 102, 104, x, z, 2, '#e5e7eb', { n: 10 }));
       s.label('Load-cell base', [16, 108, 4], 26, -12);
     });
-    return renderScene(s, 480, 300);
+    return renderScene(s, 480, 420);
   });
 })();

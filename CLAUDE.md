@@ -144,7 +144,7 @@ Antes de publicar un cambio relevante:
 
 1. Antes de empezar: `git pull` para partir de la última versión de `main`.
 2. Prueba los cambios en local (ver "Calidad y pruebas").
-3. Haz commits pequeños y descriptivos.
+3. Haz commits pequeños y descriptivos. Si cambia algún CSS, JS o `data/content.js`, sube la versión `?v=AAAA-MM-DD[letra]` de todas sus referencias en `index.html` (y en `404.html` las que tenga). GitHub Pages deja que el navegador guarde cada archivo 10 minutos, y sin esta versión un visitante puede recibir el HTML nuevo con el `content.js` antiguo: salen gráficas viejas e imágenes borradas en blanco (pasó el 2026-11-29).
 4. Hacer `git push` a `main` publica directamente en https://raulsang9.github.io/ (GitHub Pages; puede tardar uno o dos minutos). **Pide confirmación a Raúl antes de cada push.**
 5. No añadas frameworks, gestores de paquetes ni pasos de build salvo que Raúl lo pida. La web debe seguir funcionando como archivos estáticos.
 6. Este repositorio es público: no incluyas datos privados ni credenciales en ningún archivo, este incluido.
