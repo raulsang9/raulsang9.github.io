@@ -220,7 +220,7 @@ window.SITE_CONTENT = {
         type: 'diagram',
         svg: 'bench5',
         label: 'Five-phase open-end winding test bench (3D view)',
-        alt: 'Isometric view of the Lille bench: control desk and dSPACE MicroLabBox on a table, the cabinet with the two inverters, the DC source, and the five-phase PMSM coupled to a second machine, with ten phase cables from the cabinet to both ends of the windings.',
+        alt: 'Isometric view of the Lille bench: control desk and dSPACE MicroLabBox on a table, the cabinet with the two inverters, the DC source, and the five-phase PMSM coupled to the load machine, with ten phase cables from the cabinet to both ends of the windings.',
         parts: [
           { id: 'pmsm', label: '5-phase PMSM', text: 'Five-phase permanent-magnet machine with its windings opened at both ends (open-end winding).' },
           { id: 'vsc', label: 'VSC1 · VSC2', text: 'Cabinet with the two five-phase voltage source converters, one at each end of the windings.' },
@@ -228,8 +228,8 @@ window.SITE_CONTENT = {
           { id: 'mlbx', label: 'MicroLabBox', text: 'dSPACE MicroLabBox: runs the control schemes in real time and sends the switching signals of both converters.' },
           { id: 'desk', label: 'Control desk', text: 'dSPACE ControlDesk on the host PC, to set references and record the measurements.' },
           { id: 'dc', label: 'DC source', text: 'Programmable DC source: the single DC bus shared by both converters.' },
-          { id: 'coupling', label: 'Coupling', text: 'Shaft coupling between the five-phase PMSM and the second machine of the bench.' },
-          { id: 'load', label: 'Coupled machine', text: 'Second machine coupled to the shaft of the five-phase PMSM.' },
+          { id: 'coupling', label: 'Coupling', text: 'Shaft coupling between the five-phase PMSM and the load machine.' },
+          { id: 'load', label: 'Load machine', text: 'Load machine coupled to the shaft of the five-phase PMSM: it applies the load torque during the tests.' },
         ],
       }],
       stages: [

@@ -382,7 +382,7 @@
 
   // Five-phase open-end winding bench in Lille (drawn from Raúl's annotated bench photo):
   // control desk → MicroLabBox → VSC1/VSC2 cabinet ← DC source; ten phase cables to the
-  // two ends of the windings of the 5-phase PMSM, coupled to a second machine.
+  // two ends of the windings of the 5-phase PMSM, coupled to the load machine.
   def('bench5', 320, () => {
     const s = scene();
     const phase = ['#5aa2ff', '#22d3ee', '#34d399', '#a3e635', '#facc15'];
@@ -434,7 +434,7 @@
     s.part('load', () => {
       s.box(-22, 14, -12, 62, 50, 40, '#1f232b');
       s.box(-6, 64, -4, 22, 8, 18, '#2a2f38');
-      s.label('Coupled machine', [-10, 40, 28], -26, 34);
+      s.label('Load machine', [-10, 40, 28], -26, 34);
     });
     s.part('coupling', () => {
       s.cylinder(40, 56, 36, 8, 6, '#9aa3b2', { fins: false });
