@@ -79,47 +79,56 @@
   });
 
   // Current references in the d–q plane: MTPA, field weakening, MTPV.
+  // Geometry of an interior-PM machine (Ld = 1, Lq = 2, ψm = 0.75, rated current = 1 → 90 px):
+  // the MTPV curve starts at the centre of the voltage ellipses (−ψm/Ld, 0) and bends towards
+  // more negative id until it meets the current limit; the torque curve through A is tangent
+  // to the current circle there (that is what MTPA means).
   def('mtpa', 250, () => {
     const O = [300, 150];
-    const A = [262, 68.4];
-    const B = [222.1, 105];
-    const C = [210, 150];
+    const A = [251, 74.5];
+    const B = [214, 123.4];
+    const C = [232.5, 150];
     const tq = (K) => {
-      let d = '';
-      for (let x = 140; x <= 322; x += 6) d += `${d ? 'L' : 'M'}${x} ${(150 - K / (1 + 0.006 * (300 - x))).toFixed(1)}`;
-      return d;
+      const pts = [];
+      for (let k = 0; k <= 60; k++) {
+        const id = -2 + k * 0.04;
+        const x = O[0] + id * 90;
+        const y = O[1] - (K / (0.75 - id)) * 90;
+        if (y > 8 && x > 110) pts.push(`${x.toFixed(1)} ${y.toFixed(1)}`);
+      }
+      return `M${pts.join('L')}`;
     };
     return `
       <path class="d-axis" d="M40 150H468M300 236V14"/>${arrow(474, 150, 'right', 'd-head--axis')}<path class="d-head d-head--axis" d="M300 8l-4 7h8z"/>
       <text class="d-label d-halo" x="462" y="168" text-anchor="end">${sub('i', 'd')}</text>
-      <text class="d-label d-halo" x="308" y="20">${sub('i', 'q')}</text>
+      <text class="d-label d-halo" x="292" y="20" text-anchor="end">${sub('i', 'q')}</text>
       <g class="d-node" data-part="torque">
-        <path class="d-curve d-curve--soft" d="${tq(62)}"/><path class="d-curve d-curve--soft" d="${tq(95)}"/>
-        <text class="d-label d-halo" x="326" y="84">${sub('T', '1')}</text><text class="d-label d-halo" x="326" y="45">${sub('T', '2')} &gt; ${sub('T', '1')}</text>
+        <path class="d-curve d-curve--soft" d="${tq(0.6)}"/><path class="d-curve d-curve--soft" d="${tq(1.086)}"/>
+        <text class="d-label d-halo" x="336" y="30">${sub('T', '1')}</text><text class="d-label d-halo" x="278" y="34" text-anchor="end">${sub('T', '2')} &gt; ${sub('T', '1')}</text>
       </g>
       <g class="d-node" data-part="vlim">
-        <ellipse class="d-curve ph2" cx="${C[0]}" cy="${C[1]}" rx="113.8" ry="91.7"/>
-        <ellipse class="d-curve ph2" cx="${C[0]}" cy="${C[1]}" rx="57.1" ry="46"/>
+        <ellipse class="d-curve ph2" cx="${C[0]}" cy="${C[1]}" rx="152.2" ry="76.1"/>
+        <ellipse class="d-curve ph2" cx="${C[0]}" cy="${C[1]}" rx="56.4" ry="28.2"/>
         <circle class="d-dot" cx="${C[0]}" cy="${C[1]}" r="2.4"/>
-        <text class="d-label d-halo ph-text ph2" x="18" y="236">Voltage limit</text>
-        <text class="d-label d-halo ph-text ph2" x="108" y="196" text-anchor="end">${sub('ω', 'base')}</text>
-        <text class="d-label d-halo ph-text ph2" x="150" y="210">${sub('ω', 'MTPV')}</text>
+        <text class="d-label d-halo ph-text ph2" x="18" y="240">Voltage limit</text>
+        <text class="d-label d-halo ph-text ph2" x="104" y="206" text-anchor="end">${sub('ω', 'base')}</text>
+        <text class="d-label d-halo ph-text ph2" x="200" y="198" text-anchor="middle">${sub('ω', 'MTPV')}</text>
       </g>
       <g class="d-node" data-part="ilim">
         <circle class="d-curve d-curve--grey" cx="${O[0]}" cy="${O[1]}" r="90"/>
         <text class="d-label d-halo" x="384" y="92">Current limit</text>
       </g>
       <g class="d-node" data-part="mtpa">
-        <path class="d-curve d-curve--main ph7" d="M${O[0]} ${O[1]}Q298 92 ${A[0]} ${A[1]}"/>
-        <text class="d-label d-halo ph-text ph7" x="312" y="112">MTPA (I)</text>
+        <path class="d-curve d-curve--main ph7" d="M300 150L299.2 142.4L296.8 134.9L293.1 127.3L288.5 119.8L283.1 112.2L277.3 104.7L271 97.1L264.5 89.6L257.9 82L251 74.5"/>
+        <text class="d-label d-halo ph-text ph7" x="306" y="138">MTPA (I)</text>
       </g>
       <g class="d-node" data-part="fw">
         <path class="d-curve d-curve--main ph5" d="M${A[0]} ${A[1]}A90 90 0 0 0 ${B[0]} ${B[1]}"/>
-        <text class="d-label d-halo ph-text ph5" x="236" y="54" text-anchor="end">Field weakening (II)</text>
+        <text class="d-label d-halo ph-text ph5" x="238" y="62" text-anchor="end">Field weakening (II)</text>
       </g>
       <g class="d-node" data-part="mtpv">
-        <path class="d-curve d-curve--main ph1" d="M${C[0]} ${C[1]}Q208 118 ${B[0]} ${B[1]}"/>
-        <text class="d-label d-halo ph-text ph1" x="202" y="130" text-anchor="end">MTPV (III)</text>
+        <path class="d-curve d-curve--main ph1" d="M232.5 150L232.3 147.7L231.9 145.3L231.1 143L230 140.7L228.6 138.4L227.1 136.2L225.3 134L223.3 131.8L221.2 129.6L218.9 127.5L216.5 125.4L214 123.4"/>
+        <text class="d-label d-halo ph-text ph1" x="206" y="114" text-anchor="end">MTPV (III)</text>
       </g>
       <circle class="d-dot" cx="${A[0]}" cy="${A[1]}" r="3"/><circle class="d-dot" cx="${B[0]}" cy="${B[1]}" r="3"/>`;
   });
@@ -267,6 +276,110 @@
       </g>`;
   });
 
+  // Control schemes of the five-phase open-end winding drive (IECON 2025 structure).
+  // Power side shared by the three schemes: VSC-I and VSC-II at both ends of the windings.
+  const oewPower = (yIn) => `
+    ${wire(`M352 38V74M352 38H360M352 74H360`)}${arrow(366, 38)}${arrow(366, 74)}
+    <g class="d-node" data-part="vsc">
+      <rect class="d-box" x="366" y="26" width="52" height="24" rx="5"/><text class="d-title d-title--sm" x="392" y="42.5">VSC-I</text>
+      <rect class="d-box" x="366" y="62" width="52" height="24" rx="5"/><text class="d-title d-title--sm" x="392" y="78.5">VSC-II</text>
+      ${wire('M418 38H440M418 74H440')}
+      <circle class="d-box" cx="454" cy="56" r="21"/><text class="d-title d-title--sm" x="454" y="54">OeW</text><text class="d-sub d-sub--sm" x="454" y="68">5φ</text>
+      <rect class="d-box" x="448" y="27" width="12" height="8" rx="2"/>
+    </g>`;
+  const speedPi = (y) => `
+    <text class="d-label" x="2" y="${y - 7}">ω*</text>${wire(`M2 ${y}H17`)}${arrow(23, y)}
+    <circle class="d-sum" cx="30" cy="${y}" r="7"/><path class="d-sum-x" d="M26 ${y}h8M30 ${y - 4}v8"/>
+    ${wire(`M30 ${y + 34}V${y + 13}`)}${arrow(30, y + 7, 'up')}<text class="d-label" x="35" y="${y + 34}">ω</text>
+    ${wire(`M37 ${y}H42`)}${arrow(48, y)}
+    ${cbox('refs', 48, y - 16, 50, 32, 'Speed', 'PI')}`;
+
+  def('oewFoc', 270, () => {
+    const rows = [52, 84, 116, 148, 180];
+    const refs = ['', `${sub('i', 'd', '*')} = 0`, `${sub('i', 'x', '*')} = 0`, `${sub('i', 'y', '*')} = 0`, `${sub('i', '0', '*')} = 0`];
+    let loops = '';
+    rows.forEach((y, i) => {
+      if (i) loops += `<text class="d-label" x="74" y="${y + 4}">${refs[i]}</text>${wire(`M126 ${y}H136`)}`;
+      loops += `${arrow(143, y)}<circle class="d-sum" cx="150" cy="${y}" r="7"/><path class="d-sum-x" d="M146 ${y}h8M150 ${y - 4}v8"/>`;
+      loops += `${wire(`M157 ${y}H160`)}${arrow(166, y)}<rect class="d-box" x="166" y="${y - 11}" width="34" height="22" rx="5"/><text class="d-title d-title--sm" x="183" y="${y + 4.5}">PI</text>`;
+      loops += wire(`M200 ${y}H212`);
+    });
+    return `
+      ${speedPi(52)}${wire('M98 52H136')}<text class="d-label" x="106" y="46">${sub('i', 'q', '*')}</text>
+      ${wire('M226 231H150V59', 'd-wire--dots')}
+      <g class="d-node" data-part="pi">${loops}<path class="d-bus" d="M212 52V180"/></g>
+      <text class="d-label" x="204" y="200">${sub('v', 'dqxy0', '*')}</text>
+      ${wire('M212 56H220')}${arrow(226, 56)}
+      <g class="d-node" data-part="transform">
+        <rect class="d-box" x="226" y="42" width="40" height="28" rx="5"/><text class="d-title d-title--sm" x="246" y="61">T⁻¹</text>
+        <rect class="d-box" x="226" y="218" width="40" height="26" rx="5"/><text class="d-title d-title--sm" x="246" y="236">T</text>
+      </g>
+      ${wire('M266 56H276')}${arrow(282, 56)}
+      ${cbox('pwm', 282, 32, 60, 48, 'PWM', 'two VSCs')}
+      ${wire('M342 56H352')}${oewPower(56)}
+      ${dot(430, 74)}${wire('M430 74V231H272')}${arrow(266, 231, 'left')}
+      <text class="d-label" x="300" y="224">5 phase currents</text>
+      ${wire('M454 27V12H246V36')}${arrow(246, 42, 'down')}<text class="d-label" x="252" y="24">θ</text>
+      ${wire('M246 262V250')}${arrow(246, 244, 'up')}<text class="d-label" x="252" y="262">θ</text>`;
+  });
+
+  // Finite-control-set MPC: single vector (MPC1 / MPC2) or virtual vectors (VV1).
+  const oewMpc = (vv) => {
+    const bx = 206;
+    const bw = 140;
+    const steps = vv
+      ? [['apply', 'Apply the VV', '3 vectors, ⅓ T each'], ['cost', 'Optimal VV', 'min J'], ['cost', 'Cost function', 'αβ errors only'], ['model', 'Predict i(k+2)', 'machine model'], ['vectors', 'Each VV', ''], ['delay', 'Estimate i(k+1)', 'delay compensation']]
+      : [['apply', 'Apply the vector', 'whole period'], ['cost', 'Optimal vector', 'min J'], ['cost', 'Cost function', `αβ + ${sub('k', 'xy')}·xy + ${sub('k', '0')}·0`], ['model', 'Predict i(k+2)', 'machine model'], ['vectors', 'Each vector', ''], ['delay', 'Estimate i(k+1)', 'delay compensation']];
+    let algo = '';
+    steps.forEach(([part, t, s], i) => {
+      const y = 40 + i * 36;
+      algo += cbox(part, bx, y, bw, 30, t, s);
+      if (i) algo += up(276, y, y - 8);
+    });
+    let cand = '';
+    if (vv) {
+      // Three consecutive second-size vectors combine into one virtual vector.
+      for (let k = 0; k < 10; k++) {
+        const a = (Math.PI * 2 * k) / 10;
+        cand += `<circle class="d-vdot" cx="${(135 + 20 * Math.cos(a)).toFixed(1)}" cy="${(210 + 20 * Math.sin(a)).toFixed(1)}" r="${k < 3 ? 2.6 : 1.6}"/>`;
+      }
+      cand += `<path class="d-wire d-wire--bold" d="M135 210L${(135 + 16.2 * Math.cos(Math.PI * 2 / 10)).toFixed(1)} ${(210 + 16.2 * Math.sin(Math.PI * 2 / 10)).toFixed(1)}"/><circle class="d-dot" cx="135" cy="210" r="2"/>`;
+    } else {
+      for (let k = 0; k < 20; k++) {
+        const a = (Math.PI * 2 * k) / 20;
+        cand += `<circle class="d-vdot" cx="${(135 + 20 * Math.cos(a)).toFixed(1)}" cy="${(210 + 20 * Math.sin(a)).toFixed(1)}" r="1.6"/>`;
+        if (k % 2) cand += `<circle class="d-vdot" cx="${(135 + 11 * Math.cos(a)).toFixed(1)}" cy="${(210 + 11 * Math.sin(a)).toFixed(1)}" r="1.4"/>`;
+      }
+    }
+    return `
+      <rect class="d-frame" x="198" y="18" width="156" height="240" rx="8"/>
+      <text class="d-label" x="208" y="32">${vv ? 'MULTI-VECTOR MPC' : 'SINGLE-VECTOR MPC'}</text>
+      ${speedPi(64)}${wire('M98 64H150')}${arrow(156, 64)}<text class="d-label" x="104" y="58">${sub('i', 'q', '*')}</text>
+      <text class="d-label" x="96" y="92">${sub('i', 'd', '*')} = 0</text>${wire('M144 88H150')}${arrow(156, 88)}
+      <g class="d-node" data-part="transform">
+        <rect class="d-box" x="156" y="56" width="34" height="40" rx="5"/><text class="d-title d-title--sm" x="173" y="80">P⁻¹</text>
+      </g>
+      ${wire('M190 76H194V122H200')}${arrow(206, 122)}
+      ${vv
+        ? '<text class="d-mini" x="100" y="140">x–y and zero sequence</text><text class="d-mini" x="100" y="151">in open loop</text>'
+        : `<text class="d-label" x="72" y="140">${sub('i', 'xy', '*')} = ${sub('i', '0', '*')} = 0</text>${wire('M178 136H200')}${arrow(206, 136)}`}
+      ${algo}
+      <g class="d-node" data-part="vectors">
+        <rect class="d-box" x="94" y="164" width="82" height="86" rx="7"/>
+        <text class="d-mini" x="135" y="177">${vv ? 'VV1' : 'vectors'}</text>
+        ${cand}
+      </g>
+      ${wire('M176 199H200')}${arrow(206, 199)}
+      ${wire('M346 53H352')}${oewPower(53)}
+      ${dot(430, 74)}${wire('M430 74V235H418')}${arrow(412, 235, 'left')}
+      <text class="d-label" x="372" y="210">currents</text>
+      <g class="d-node" data-part="delay"><rect class="d-box" x="378" y="223" width="34" height="24" rx="5"/><text class="d-title d-title--sm" x="395" y="240">C</text></g>
+      ${wire('M378 235H352')}${arrow(346, 235, 'left')}
+      ${wire('M454 27V10H173V50')}${arrow(173, 56, 'down')}<text class="d-label" x="178" y="24">θ</text>`;
+  };
+  def('oewMpcSv', 270, () => oewMpc(false));
+  def('oewMpcVv', 270, () => oewMpc(true));
+
   /* ===========================================================================
      Gearbox vibration bench
      ======================================================================== */
@@ -354,21 +467,47 @@
     <text class="d-label" x="${x - 54}" y="192">${sub('θ', '2')}</text>${wire(`M${x - 30} 188H${x - 6}`)}${arrow(x, 188)}` : ''}`;
   const shaft = (x0, x1, lbl) => `<path class="d-shaft d-shaft--grey" d="M${x0} 106H${x1}"/>${lbl ? `<text class="d-label" x="${(x0 + x1) / 2 - 8}" y="98">${lbl}</text>` : ''}`;
 
-  def('gbv1', 206, () => `
+  // Scope strip under each architecture: simulated transmission error at the 365 Hz resonance,
+  // drawn on the same scale in V1, V2 and V3 (peak values from the simulator: 9.45, 2.96, 2.66 µm).
+  const teStrip = (peak) => {
+    const y0 = 262;
+    const k = 30 / 9.45; // px per µm: the V1 peak fills the strip
+    const amp = peak * k;
+    let d = '';
+    for (let x = 0; x <= 360; x += 2) d += `${d ? 'L' : 'M'}${96 + x} ${(y0 - amp * Math.sin((x / 360) * Math.PI * 2 * 12)).toFixed(1)}`;
+    const ref = peak < 9.45
+      ? `<path class="d-te-ref" d="M96 ${y0 - 30}H456M96 ${y0 + 30}H456"/><text class="d-mini d-te-ref-text" x="436" y="${y0 - 20}">V1</text>`
+      : '';
+    return `
+    <g class="d-node" data-part="te">
+      <rect class="d-te-box" x="14" y="220" width="452" height="84" rx="8"/>
+      <text class="d-label" x="24" y="240">TE(t)</text>
+      <text class="d-mini d-te-note" x="24" y="256">365 Hz</text>
+      <text class="d-title d-title--sm d-te-value" x="24" y="284">${peak.toFixed(2)} µm</text>
+      <path class="d-te-axis" d="M96 ${y0}H456"/>
+      ${ref}
+      <path class="d-te" d="${d}"/>
+    </g>`;
+  };
+
+  def('gbv1', 312, () => `
     ${gearboxBlock()}${shaft(110, 220, sub('Ω', '2'))}
     ${machine('motor2', 220, 'Motor 2', 'TORQUE CONTROL', sub('Γ', '2'))}
-    ${ctrl('ctrl', 210, 120, 'Torque control', 'FOC-PI', true)}`);
-  def('gbv2', 206, () => `
+    ${ctrl('ctrl', 210, 120, 'Torque control', 'FOC-PI', true)}
+    ${teStrip(9.45)}`);
+  def('gbv2', 312, () => `
     ${gearboxBlock()}${shaft(110, 156, sub('Ω', '2'))}
     ${machine('transducer', 156, 'Transducer', 'SHUNT', sub('Γ', 't'))}
     ${shaft(256, 340)}
     ${machine('motor2', 340, 'Motor 2', 'TORQUE CONTROL', sub('Γ', '2'))}
     ${ctrl('shunt', 146, 120, 'Capacitor', 'RC shunt emulator', false)}
-    ${ctrl('ctrl', 330, 120, 'Torque control', 'FOC-PI', false)}`);
-  def('gbv3', 206, () => `
+    ${ctrl('ctrl', 330, 120, 'Torque control', 'FOC-PI', false)}
+    ${teStrip(2.96)}`);
+  def('gbv3', 312, () => `
     ${gearboxBlock()}${shaft(110, 220, sub('Ω', '2'))}
     ${machine('motor2', 220, 'Motor 2', 'TORQUE + VIBRATION CONTROL', sub('Γ', '2'))}
-    ${ctrl('ctrl', 200, 140, 'Combined control', 'torque + vibration', true)}`);
+    ${ctrl('ctrl', 200, 140, 'Combined control', 'torque + vibration', true)}
+    ${teStrip(2.66)}`);
 
   /* ===========================================================================
      Interface PCBs (gearbox bench)
@@ -769,23 +908,35 @@
       s.path([[45, 18, -8], [32, 26, -4], [22, 30, 0]], 'iso-cable', '#f59e0b');
       s.label('Battery supply', [66, 10, 0], 24, 30);
     });
+    // Main actuator as designed (SolidWorks): a vertical plate bolted to the rig with gussets,
+    // a bracket that carries the ball screw and a square tube with triangular windows; the motor
+    // sits in a cage on the bracket and drives the screw through a belt under it.
     s.part('actuator', () => {
-      s.box(-12, 14, -14, 24, 6, 18, '#aab2bd');
-      s.box(-7, 20, -11, 14, 50, 12, '#c3c9d2');
-      s.poly([[-3, 30, 1.1], [3, 30, 1.1], [3, 64, 1.1], [-3, 64, 1.1]], '#3b4250', 'none');
-      for (let y = 32; y < 64; y += 3) s.line([-2.2, y, 1.2], [2.2, y + 1.6, 1.2], 'iso-thread');
-      s.cyl('y', 70, 92, 0, -5, 3, '#d0d5dc', { n: 14 });
-      s.label('Electromechanical actuator', [-7, 52, 1], -30, 24, 'green');
+      s.box(-16, 5, -14, 32, 60, 3, '#b8c0cc');
+      s.poly([[-13, 21, -11], [-13, 48, -11], [-13, 21, 4]], '#9aa3b2');
+      s.box(-12, 16, -11, 42, 5, 16, '#aab2bd');
+      s.cyl('y', 21, 38, 0, -3, 2.2, '#9aa3b2', { n: 14 });
+      for (let y = 23; y < 37; y += 2.5) s.line([-1.8, y, -0.6], [1.8, y + 1.2, -0.6], 'iso-thread');
+      s.box(-6, 38, -9, 12, 40, 12, '#c3c9d2');
+      for (let i = 0; i < 4; i++) {
+        const y = 42 + i * 8.5;
+        const tri = i % 2 ? [[-4, y, 3.1], [4, y, 3.1], [-4, y + 7, 3.1]] : [[4, y, 3.1], [4, y + 7, 3.1], [-4, y + 7, 3.1]];
+        s.poly(tri, '#5b6474', 'none');
+      }
+      s.poly([[13, 21, -11], [13, 48, -11], [13, 21, 4]], '#9aa3b2');
+      s.cyl('y', 78, 92, 0, -3, 2.6, '#d0d5dc', { n: 14 });
+      s.label('Electromechanical actuator', [-6, 58, 3], -30, 24, 'green');
     });
     s.part('motor', () => {
-      s.box(12, 4, -12, 18, 2, 14, '#aab2bd');
-      s.cyl('y', 2, 6, 0, -5, 4, '#6b7280', { n: 16 });
-      s.cyl('y', 2, 6, 21, -5, 3, '#6b7280', { n: 16 });
-      s.line([0, 6.1, -1], [21, 6.1, -2], 'iso-belt');
-      s.line([0, 6.1, -9], [21, 6.1, -8], 'iso-belt');
-      s.cyl('y', 6, 30, 21, -5, 6.5, '#7fb2e5', { n: 20 });
-      s.box(16, 30, -10, 10, 3, 10, '#aab2bd');
-      s.label('Motor + belt drive', [27, 22, 1], 26, 14, 'green');
+      s.cyl('y', 11, 16, 0, -3, 4, '#6b7280', { n: 16 });
+      s.cyl('y', 11, 16, 21, -3, 3.4, '#6b7280', { n: 16 });
+      s.line([0, 11, 1], [21, 11, 0.4], 'iso-belt');
+      s.line([0, 11, -7], [21, 11, -6.4], 'iso-belt');
+      [[14, -9], [27, -9]].forEach(([x, z]) => s.box(x, 21, z, 1.5, 24, 1.5, '#aab2bd'));
+      s.cyl('y', 21, 44, 21, -3, 5.5, '#7fb2e5', { n: 20 });
+      [[14, 1.5], [27, 1.5]].forEach(([x, z]) => s.box(x, 21, z, 1.5, 24, 1.5, '#aab2bd'));
+      s.box(14, 45, -9, 14.5, 2, 12, '#aab2bd');
+      s.label('Motor + belt drive', [28.5, 38, 3], 26, 10, 'green');
     });
     specimen(s);
     return renderScene(s, 480, 420);
@@ -804,8 +955,10 @@
       s.cyl('y', 26, 30, 26, 0, 3.4, '#6b7280', { n: 16 });
       s.line([6, 30.1, 4], [26, 30.1, 3.4], 'iso-belt');
       s.line([6, 30.1, -4], [26, 30.1, -3.4], 'iso-belt');
+      [[18, -8.5], [33, -8.5]].forEach(([x, z]) => s.box(x, 30, z, 1.5, 20, 1.5, '#aab2bd'));
       s.cyl('y', 30, 50, 26, 0, 7, '#7fb2e5', { n: 20 });
-      s.box(20, 50, -6, 12, 3, 12, '#aab2bd');
+      [[18, 7], [33, 7]].forEach(([x, z]) => s.box(x, 30, z, 1.5, 20, 1.5, '#aab2bd'));
+      s.box(18, 50, -8.5, 16.5, 2.5, 17, '#aab2bd');
       s.label('Motor + pulleys', [33, 42, 4], 26, -8);
     });
     s.part('column', () => {

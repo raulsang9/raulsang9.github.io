@@ -278,6 +278,11 @@
           ${p.type ? `<span class="badge">${esc(p.type)}</span>` : ''}
           ${categoryLabels.map((l) => `<span class="chip">${esc(l)}</span>`).join('')}
         </div>
+        ${p.paper ? `<aside class="dialog__paper" aria-label="Publication">
+          <p class="dialog__paper-lead">${icon('book', 15)}${md(p.paper.lead || 'Publication')}</p>
+          <p class="dialog__paper-cite">${p.paper.url ? `<a href="${esc(Site.safeUrl(p.paper.url))}"${externalAttrs(p.paper.url)}>${esc(p.paper.title)}</a>` : esc(p.paper.title)}</p>
+          <p class="dialog__paper-meta">${esc(join([p.paper.authors, p.paper.venue, p.paper.year], ' · '))}</p>
+        </aside>` : ''}
         ${p.overview ? `<p class="dialog__lead">${md(p.overview)}</p>` : `<p class="dialog__lead">${md(p.summary)}</p>`}
         ${dialogVisuals(p)}
         ${p.contributions?.length ? `<h3 class="dialog__h">What I did</h3>${bullets(p.contributions)}` : ''}

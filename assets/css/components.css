@@ -2281,6 +2281,45 @@ a.contact-row__value:hover {
   opacity: 1;
 }
 
+/* Publication that came out of a project, at the top of its dialog */
+.dialog__paper {
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.dialog__paper p {
+  margin: 0;
+}
+
+.dialog__paper-lead {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.dialog__paper-lead svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.dialog__paper-cite {
+  margin-top: var(--space-2) !important;
+  font-weight: 600;
+  line-height: var(--lh-snug);
+}
+
+.dialog__paper-meta {
+  margin-top: var(--space-1) !important;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
 /* Diagram details (assets/js/drawings.js) */
 .diagram .d-title--sm {
   font-size: 12px;
@@ -2480,6 +2519,51 @@ a.contact-row__value:hover {
   stroke: var(--scope-accent);
 }
 
+.diagram .d-te-box {
+  fill: rgba(255, 255, 255, 0.02);
+  stroke: var(--scope-border);
+  stroke-width: 1.2;
+}
+
+.diagram .d-te-axis {
+  fill: none;
+  stroke: var(--scope-axis);
+  stroke-width: 1;
+}
+
+.diagram .d-te {
+  fill: none;
+  stroke: var(--phase-6);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.diagram .d-te-ref {
+  fill: none;
+  stroke: var(--scope-text);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+  opacity: 0.6;
+}
+
+.diagram .d-te-note,
+.diagram .d-te-ref-text {
+  text-anchor: start;
+}
+
+.diagram .d-te-value {
+  fill: var(--phase-6);
+  text-anchor: start;
+}
+
+.diagram [data-active] .d-te-box {
+  stroke: var(--scope-accent);
+}
+
+.diagram [data-active] .d-te {
+  stroke-width: 2.4;
+}
+
 /* 3D scene details */
 .diagram .iso-cable,
 .diagram .iso-hose {
@@ -2605,6 +2689,51 @@ a.contact-row__value:hover {
 .vplot__line--muted {
   stroke: var(--gold);
   stroke-dasharray: 7 5;
+}
+
+.vplot__road,
+.vplot__kerb,
+.vplot__centre {
+  fill: none;
+  stroke-linecap: butt;
+  stroke-linejoin: round;
+}
+
+.vplot__kerb {
+  stroke: var(--border-strong);
+}
+
+.vplot__kerb--red {
+  stroke: #e5484d;
+  stroke-dasharray: 9 9;
+  opacity: 0.7;
+}
+
+.vplot__road {
+  stroke: var(--surface-3);
+}
+
+.vplot__centre {
+  stroke: var(--border-strong);
+  stroke-width: 1.2;
+  stroke-dasharray: 10 10;
+}
+
+.vplot__body {
+  fill: var(--accent);
+}
+
+.vplot__car--muted .vplot__body {
+  fill: var(--gold);
+}
+
+.vplot__wheel {
+  fill: var(--text);
+}
+
+.vplot__cockpit {
+  fill: var(--text);
+  opacity: 0.8;
 }
 
 .vplot__mark {
@@ -2765,6 +2894,20 @@ a.contact-row__value:hover {
   grid-column: 1 / -1;
 }
 
+/* Thumbnail with the caption beside it */
+.vfig--small {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.vfig--small figcaption {
+  margin-top: 0;
+  font-size: var(--fs-sm);
+}
+
 .vfig__link {
   display: block;
   overflow: hidden;
@@ -2836,6 +2979,11 @@ a.contact-row__value:hover {
 
   .vfigs {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vfig--small {
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: var(--space-3);
   }
 
   /* Keep diagram text legible on phones: scroll sideways instead of shrinking. */

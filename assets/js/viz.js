@@ -100,7 +100,11 @@
   /* ---------------------------------------------------------------------------
      Line plot (follows the theme, like the bar charts)
      spec: { type: 'plot', label, caption, x: { label, min, max, step },
-             y: { label, min, max, step }, series: [{ label, points, muted, marker }], note }
+             y: { label, min, max, step }, series: [{ label, points, muted, marker }], note,
+             track: { width } }
+     marker: true draws an arrowhead at the end of a series, 'car' a small
+     top-view race car. track draws an illustrative road (width in x units)
+     along the mean of the series, behind the lines.
      ------------------------------------------------------------------------ */
   const smooth = (pts) => {
     // Catmull-Rom spline through the points, as cubic Bézier segments.
@@ -117,6 +121,7 @@
     return d;
   };
   const r1 = (v) => Math.round(v * 10) / 10;
+  let plotId = 0;
 
   V.plot = (spec) => {
     const series = (spec.series || []).filter((s) => s && Array.isArray(s.points) && s.points.length > 1);
@@ -139,7 +144,19 @@
         const pts = s.points.map(([a, b]) => [sx(a), sy(b)]);
         const cls = s.muted ? 'vplot__line vplot__line--muted' : 'vplot__line';
         let marker = '';
-        if (s.marker) {
+        if (s.marker === 'car') {
+          // Small top-view race car just ahead of the last point, pointing along the last segment.
+          const [p, q] = pts.slice(-2);
+          const a = Math.atan2(q[1] - p[1], q[0] - p[0]);
+          const c = [q[0] + 12 * Math.cos(a), q[1] + 12 * Math.sin(a)].map(r1);
+          marker = `<g class="vplot__car${s.muted ? ' vplot__car--muted' : ''}" transform="translate(${c[0]} ${c[1]}) rotate(${r1((a * 180) / Math.PI)}) scale(1.15)">
+            <rect class="vplot__wheel" x="-10" y="-7.5" width="5.5" height="3.2" rx="1"/><rect class="vplot__wheel" x="-10" y="4.3" width="5.5" height="3.2" rx="1"/>
+            <rect class="vplot__wheel" x="4.5" y="-7" width="5" height="3" rx="1"/><rect class="vplot__wheel" x="4.5" y="4" width="5" height="3" rx="1"/>
+            <path class="vplot__body" d="M-11 -3.6L3 -4.4L11.5 -1.4V1.4L3 4.4L-11 3.6Z"/>
+            <rect class="vplot__body" x="10.6" y="-6" width="2" height="12" rx="0.6"/><rect class="vplot__body" x="-13.5" y="-5.5" width="2.6" height="11" rx="0.6"/>
+            <ellipse class="vplot__cockpit" cx="-1.5" cy="0" rx="3.2" ry="2"/>
+          </g>`;
+        } else if (s.marker) {
           // A small car-like arrowhead at the end of the path, pointing along the last segment.
           const [p, q] = pts.slice(-2);
           const a = Math.atan2(q[1] - p[1], q[0] - p[0]);
@@ -149,6 +166,30 @@
         return `<path class="${cls}" d="${smooth(pts)}"/>${marker}`;
       })
       .join('');
+    let road = '';
+    if (spec.track) {
+      // Centre line: mean of the series (same number of points) or the first series,
+      // extended straight back before the start and forward past the end, then clipped.
+      const n = Math.min(...series.map((s) => s.points.length));
+      const mid = Array.from({ length: n }, (_, i) => [0, 1].map((k) => series.reduce((acc, s) => acc + s.points[i][k], 0) / series.length));
+      const [a0, a1] = mid;
+      const [b0, b1] = mid.slice(-2);
+      const ext = (p, q, d) => {
+        const len = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+        return [q[0] + ((q[0] - p[0]) / len) * d, q[1] + ((q[1] - p[1]) / len) * d];
+      };
+      const line = [ext(a1, a0, 12), ...mid, ext(b0, b1, 12)].map(([a, b]) => [sx(a), sy(b)]);
+      const d = smooth(line);
+      const w = (spec.track.width || 6) * ((W - m.l - m.r) / (x.max - x.min));
+      const id = `vplot-clip-${++plotId}`;
+      road = `<clipPath id="${id}"><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}"/></clipPath>
+        <g clip-path="url(#${id})" aria-hidden="true">
+          <path class="vplot__kerb" d="${d}" stroke-width="${r1(w + 7)}"/>
+          <path class="vplot__kerb vplot__kerb--red" d="${d}" stroke-width="${r1(w + 7)}"/>
+          <path class="vplot__road" d="${d}" stroke-width="${r1(w)}"/>
+          <path class="vplot__centre" d="${d}"/>
+        </g>`;
+    }
     const legend = series
       .map((s) => `<span class="vplot__key${s.muted ? ' vplot__key--muted' : ''}"><span aria-hidden="true"></span>${esc(s.label)}</span>`)
       .join('');
@@ -158,6 +199,7 @@
         ${spec.caption ? `<p class="vchart__caption">${md(spec.caption)}</p>` : ''}
         <svg class="vplot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(spec.alt || spec.label || 'Plot')}" focusable="false">
           ${grid}
+          ${road}
           <path class="vplot__axis" d="M${m.l} ${m.t}V${H - m.b}H${W - m.r}"/>
           ${lines}
           <text class="vplot__name" x="${(W + m.l - m.r) / 2}" y="${H - 6}" text-anchor="middle">${esc(x.label)}</text>
@@ -463,7 +505,7 @@
       ? `<div class="vfigs">${figures
           .map(
             (f) => `
-          <figure class="vfig${f.wide ? ' vfig--wide' : ''}">
+          <figure class="vfig${f.wide ? ' vfig--wide' : ''}${f.small ? ' vfig--small' : ''}">
             <a class="vfig__link" href="${safeSrc(f.src)}" target="_blank" rel="noopener" aria-label="Open full-size image: ${esc(f.alt)}">
               <img src="${safeSrc(f.src)}" width="${Number(f.w) || ''}" height="${Number(f.h) || ''}" alt="${esc(f.alt)}" loading="lazy" decoding="async">
             </a>

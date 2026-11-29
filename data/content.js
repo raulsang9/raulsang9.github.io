@@ -15,6 +15,8 @@
    - Projects can add interactive content to their dialog (assets/js/viz.js):
      `viz` (one spec or a list), `figures` (images) or `stages` (tabs, each
      with text, bullets, viz and figures). See the header of viz.js.
+   - `paper` puts the publication that came out of a project at the top of its
+     dialog: { lead, title, authors, venue, year, url }.
    - Always write "FOC-PI" for field-oriented control with PI regulators.
    - Lines marked TODO are waiting for confirmation from Raúl.
 
@@ -27,9 +29,19 @@
 (function () {
 'use strict';
 
-// Figure helper for project dialogs: fig(file, width, height, alt, caption, wide).
+// Figure helper for project dialogs: fig(file, width, height, alt, caption, size).
+// size: true = full width, 'small' = thumbnail with the caption beside it.
 const IMG = 'assets/img/projects/';
-const fig = (file, w, h, alt, caption, wide) => ({ src: IMG + file + '.webp', w, h, alt, caption, wide: !!wide });
+const fig = (file, w, h, alt, caption, size) => ({ src: IMG + file + '.webp', w, h, alt, caption, wide: size === true, small: size === 'small' });
+
+// IECON 2025 paper: listed under Publications and quoted at the top of the five-phase project.
+const IECON_2025 = {
+  title: 'Single and Multi-vector Model Predictive Control for Open-end-Winding Five-phase Electric Drives',
+  authors: 'R. Sánchez-González, M. J. Duran, N. K. Nguyen, I. González-Prieto, M. Madueño Navarro, X. Kestelyn',
+  venue: 'IECON 2025, 51st Annual Conference of the IEEE Industrial Electronics Society',
+  year: '2025',
+  url: 'https://ieeexplore.ieee.org/document/11221191',
+};
 
 window.SITE_CONTENT = {
   meta: {
@@ -194,62 +206,146 @@ window.SITE_CONTENT = {
 
   projects: [
     {
-      id: 'iecon-oew-mpc',
-      title: 'Single- and multi-vector MPC for five-phase open-end winding drives',
-      context: 'University of Málaga · with Arts et Métiers Lille',
-      period: '2025',
-      type: 'IEEE IECON 2025 paper',
-      categories: ['control', 'simulation'],
-      glyph: { name: 'mpc' },
-      summary: 'First-author IEEE IECON 2025 paper comparing single- and multi-vector model predictive control for five-phase open-end winding drives, including virtual voltage vectors with zero average common-mode voltage.',
-      overview: 'Joint work of the University of Málaga and Arts et Métiers (ENSAM) Lille. A five-phase open-end winding PMSM fed from a single DC source offers more voltage and fault tolerance, but zero-sequence currents and common-mode voltage must be tightly regulated. The paper compares two single-vector MPC schemes with a multi-vector MPC built on virtual vectors.',
-      viz: {
-        type: 'chart',
-        label: 'Simulation results (1000 rpm, 5 N·m)',
-        views: [
-          {
-            label: 'THD at 5 kHz',
-            caption: 'Phase-current THD with **5 kHz** sampling: the virtual-vector MPC gives the lowest THD at this low sampling rate.',
-            unit: '%',
-            bars: [
-              { label: 'MPC1 · single vector, all vectors', value: 19.33 },
-              { label: 'MPC2 · single vector, reduced set', value: 21.96 },
-              { label: 'MPC3 · virtual vectors', value: 13.69 },
+      id: 'five-phase-oew',
+      title: 'Five-phase open-end winding PMSM drive',
+      context: 'AMVALOR · Arts et Métiers, L2EP Lille',
+      period: '2025 – 2026',
+      type: 'Industry R&D · IEEE IECON 2025 paper',
+      categories: ['control', 'realtime', 'simulation'],
+      glyph: { name: 'oew' },
+      summary: 'Test bench and real-time control of a five-phase open-end winding PMSM on dSPACE: FOC-PI, single-vector and virtual-vector MPC. The work led to my first-author IEEE IECON 2025 paper.',
+      paper: { lead: 'This project led to my first-author paper at IEEE IECON 2025, written with the University of Málaga and Arts et Métiers (ENSAM) Lille.', ...IECON_2025 },
+      overview: 'R&D at the L2EP laboratory in Lille with AMVALOR (September to December 2025), continued in parallel during 2026 with Arts et Métiers. In the open-end winding topology each phase winding is fed from both ends by two inverters, which makes better use of the DC bus, but zero-sequence currents and common-mode voltage must be carefully controlled.',
+      stages: [
+        {
+          label: 'Open-end winding topology',
+          text: 'Two two-level, five-leg inverters feed the two ends of the five windings from a **single DC source**. Each phase sees the difference between its two inverter legs, but the shared bus lets the common-mode voltage drive zero-sequence currents, so every control scheme has to keep them in check.',
+          viz: [{
+            type: 'diagram',
+            svg: 'oew',
+            label: 'Open-end winding topology',
+            alt: 'Two five-leg inverters sharing one DC bus, with the five phase windings of the machine connected between them.',
+            parts: [
+              { id: 'windings', label: 'Phase windings', text: 'The five windings (a–e) are opened at both ends. Each one sees the difference between the voltages of its two inverter legs, which roughly doubles the voltage available per phase for the same DC bus.' },
+              { id: 'vsc1', label: 'Inverter 1', text: 'Two-level, five-leg inverter feeding one end of every winding.' },
+              { id: 'vsc2', label: 'Inverter 2', text: 'Second five-leg inverter on the other end. Both inverters are switched by the same controller on dSPACE.' },
+              { id: 'dc', label: 'Shared DC bus', text: 'A single DC source feeds both inverters. This creates a path for zero-sequence currents, so the controller must also regulate the common-mode voltage.' },
             ],
-          },
-          {
-            label: 'THD at 10 kHz',
-            caption: 'With **10 kHz** sampling, single-vector MPC uses common-mode voltage to cancel back-EMF harmonics and reaches the lowest THD.',
-            unit: '%',
-            bars: [
-              { label: 'MPC1 · single vector, all vectors', value: 8.46 },
-              { label: 'MPC2 · single vector, reduced set', value: 10.59 },
-              { label: 'MPC3 · virtual vectors', value: 9.71 },
-            ],
-          },
-          {
-            label: 'Switching frequency',
-            caption: 'Average switching frequency with 10 kHz sampling: single-vector MPC switches about half as often.',
-            unit: 'kHz',
-            bars: [
-              { label: 'MPC1 · single vector, all vectors', value: 1.49 },
-              { label: 'MPC2 · single vector, reduced set', value: 1.81 },
-              { label: 'MPC3 · virtual vectors', value: 2.91 },
-            ],
-          },
-        ],
-      },
+          }],
+        },
+        {
+          label: 'Control schemes',
+          text: 'On the dSPACE bench I implemented **FOC-PI** variants and **model predictive control** with single and virtual voltage vectors. The two inverters have 1024 switching states, which give 211 distinct voltage vectors. The IECON paper compares the predictive schemes in simulation, with the parameters of this machine.',
+          viz: [
+            {
+              type: 'set',
+              label: 'Control schemes implemented',
+              views: [
+                {
+                  type: 'diagram',
+                  svg: 'oewFoc',
+                  tab: 'FOC-PI',
+                  label: 'FOC-PI for the open-end winding drive',
+                  alt: 'Speed PI, five PI current loops for d, q, x, y and zero sequence, inverse transformation, PWM of the two inverters and the five-phase machine with current and angle feedback.',
+                  parts: [
+                    { id: 'pi', label: 'PI current loops', text: 'One PI regulator per d, q, x, y and zero-sequence current. The zero-sequence loop is needed because the single DC bus lets the common-mode voltage drive zero-sequence current. The variants I tested added harmonic mitigation.' },
+                    { id: 'refs', label: 'Speed PI', text: 'The speed loop sets the q-axis current reference; the d, x–y and zero-sequence references are zero.' },
+                    { id: 'transform', label: 'Transformations', text: 'Extended Clarke and Park transformations (T) between the five phase currents and the d–q, x–y and zero-sequence subspaces, and the inverse (T⁻¹) for the voltage references.' },
+                    { id: 'pwm', label: 'Modulation', text: 'Pulse-width modulation of the two inverters from the phase-voltage references.' },
+                    { id: 'vsc', label: 'Inverters and machine', text: 'VSC-I and VSC-II feed both ends of the five open windings; the phase currents and the encoder angle are measured.' },
+                  ],
+                },
+                {
+                  type: 'diagram',
+                  svg: 'oewMpcSv',
+                  tab: 'MPC · single vector',
+                  label: 'Single-vector MPC (MPC1 and MPC2)',
+                  alt: 'Finite-control-set MPC: delay compensation, prediction for each voltage vector, cost function with x–y and zero-sequence weights, and the optimal vector applied by the two inverters for the whole period.',
+                  parts: [
+                    { id: 'vectors', label: 'Candidate vectors', text: 'MPC1 evaluates all 211 voltage vectors. MPC2 uses only the second-size vectors, which have zero common-mode voltage: easier to run in real time, but the zero-sequence current is no longer controlled.' },
+                    { id: 'cost', label: 'Cost function', text: 'αβ current error plus the x–y and zero-sequence errors, weighted by kxy and k0. The vector with the lowest cost is selected.' },
+                    { id: 'apply', label: 'Application', text: 'The selected vector is applied for the whole sampling period.' },
+                    { id: 'model', label: 'Prediction', text: 'The machine model predicts the currents at k+2 for every candidate vector.' },
+                    { id: 'delay', label: 'Delay compensation', text: 'The measured currents, through the extended Clarke transformation (C), are first projected to k+1 to compensate for the one-step computation delay.' },
+                    { id: 'refs', label: 'Speed PI', text: 'The speed loop sets iq*; the d, x–y and zero-sequence references are zero.' },
+                    { id: 'transform', label: 'Inverse Park', text: 'Rotates the d–q references into the stationary αβ frame with the rotor angle θ.' },
+                    { id: 'vsc', label: 'Inverters and machine', text: 'VSC-I and VSC-II apply the switching states of the selected vector at both ends of the windings.' },
+                  ],
+                },
+                {
+                  type: 'diagram',
+                  svg: 'oewMpcVv',
+                  tab: 'MPC · virtual vectors',
+                  label: 'Multi-vector MPC with virtual vectors (MPC3)',
+                  alt: 'Finite-control-set MPC over virtual vectors: delay compensation, prediction for each virtual vector, αβ-only cost function and the selected virtual vector applied as three vectors.',
+                  parts: [
+                    { id: 'vectors', label: 'Virtual vectors', text: 'Each virtual vector (VV1) combines three consecutive second-size vectors, which have zero common-mode voltage, with equal duty cycles so that the average x–y voltage is also zero. They reach 81.2% of the size of the largest vectors.' },
+                    { id: 'cost', label: 'Cost function', text: 'Only the αβ current error: no weighting factors to tune. The x–y and zero-sequence currents are left in open loop.' },
+                    { id: 'apply', label: 'Application', text: 'The three vectors of the selected virtual vector are applied for a third of the period each, with only two switching changes per period.' },
+                    { id: 'model', label: 'Prediction', text: 'The machine model predicts the currents at k+2 for every virtual vector.' },
+                    { id: 'delay', label: 'Delay compensation', text: 'The measured currents, through the extended Clarke transformation (C), are first projected to k+1 to compensate for the one-step computation delay.' },
+                    { id: 'refs', label: 'Speed PI', text: 'The speed loop sets iq*; the d-axis reference is zero.' },
+                    { id: 'transform', label: 'Inverse Park', text: 'Rotates the d–q references into the stationary αβ frame with the rotor angle θ.' },
+                    { id: 'vsc', label: 'Inverters and machine', text: 'VSC-I and VSC-II apply the three vectors of the selected virtual vector.' },
+                  ],
+                },
+              ],
+            },
+            {
+              type: 'chart',
+              label: 'MPC comparison in simulation (IECON 2025 paper · 1000 rpm, 5 N·m)',
+              views: [
+                {
+                  label: 'THD at 5 kHz',
+                  caption: 'Phase-current THD with **5 kHz** sampling: the virtual-vector MPC gives the lowest THD at this low sampling rate.',
+                  unit: '%',
+                  bars: [
+                    { label: 'MPC1 · single vector, all vectors', value: 19.33 },
+                    { label: 'MPC2 · single vector, reduced set', value: 21.96 },
+                    { label: 'MPC3 · virtual vectors', value: 13.69 },
+                  ],
+                },
+                {
+                  label: 'THD at 10 kHz',
+                  caption: 'With **10 kHz** sampling, single-vector MPC uses common-mode voltage to cancel back-EMF harmonics and reaches the lowest THD.',
+                  unit: '%',
+                  bars: [
+                    { label: 'MPC1 · single vector, all vectors', value: 8.46 },
+                    { label: 'MPC2 · single vector, reduced set', value: 10.59 },
+                    { label: 'MPC3 · virtual vectors', value: 9.71 },
+                  ],
+                },
+                {
+                  label: 'Switching frequency',
+                  caption: 'Average switching frequency with 10 kHz sampling: single-vector MPC switches about half as often.',
+                  unit: 'kHz',
+                  bars: [
+                    { label: 'MPC1 · single vector, all vectors', value: 1.49 },
+                    { label: 'MPC2 · single vector, reduced set', value: 1.81 },
+                    { label: 'MPC3 · virtual vectors', value: 2.91 },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
       contributions: [
-        'Formulated, for five-phase open-end winding drives, virtual voltage vectors with zero average common-mode voltage and zero average x–y voltage.',
-        'Compared three predictive controllers: single-vector MPC with all 211 voltage vectors, single-vector MPC with a reduced vector set, and multi-vector MPC with virtual vectors and no weighting factors.',
-        'Evaluated them in MATLAB/Simulink with the parameters of the Lille test-rig machine.',
+        'Set up the experimental test bench for the five-phase open-end winding PMSM.',
+        'Developed and tested several FOC-PI variants with harmonic mitigation and performance improvements.',
+        'Designed and implemented Model Predictive Control with both single and virtual voltage vectors on a dSPACE real-time platform.',
+        'Formulated, for the first time in five-phase open-end winding drives, virtual voltage vectors with zero average common-mode voltage and zero average x–y voltage (IECON 2025).',
+        'Compared single-vector MPC with all 211 vectors, single-vector MPC with a reduced set and multi-vector MPC with virtual vectors in MATLAB/Simulink.',
+        'Worked in parallel on a second platform with a seven-phase star-connected machine, developing advanced FOC-PI algorithms.',
       ],
       outcomes: [
-        'Multi-vector MPC gave the lowest current THD at 5 kHz sampling: 13.7%, against 19.3% for single-vector MPC.',
+        'Extended speed range and reduced current harmonics of the five-phase drive.',
+        'In simulation at 5 kHz sampling, multi-vector MPC gave the lowest current THD: 13.7%, against 19.3% for single-vector MPC.',
         'At 10 kHz, single-vector MPC reached 8.5% THD at about half the switching frequency of the multi-vector scheme.',
       ],
-      skills: ['mpc', 'multiphase', 'oew', 'pmsm', 'modulation', 'harmonics', 'matlab', 'simulink'],
+      skills: ['foc', 'mpc', 'dspace', 'multiphase', 'oew', 'pmsm', 'modulation', 'harmonics', 'matlab', 'simulink', 'testbench'],
       links: [{ label: 'Paper on IEEE Xplore', url: 'https://ieeexplore.ieee.org/document/11221191', icon: 'external' }],
+      // TODO: add bench photos or experimental waveforms and quantitative results from Lille.
     },
     {
       id: 'msc-thesis',
@@ -286,12 +382,14 @@ window.SITE_CONTENT = {
             caption: 'Trajectory of the car in the same turn, with the same total torque: torque vectoring turns tighter (heading change of 103.5° against 93.8°).',
             alt: 'Two trajectories that start straight and curve left; the torque-vectoring path turns tighter and ends at about x = 26.6 m, y = 18.4 m, the electronic-differential path at about x = 28.3 m, y = 17.4 m.',
             x: { label: 'X (m)', min: 0, max: 30, step: 5 },
-            y: { label: 'Y (m)', min: 0, max: 20, step: 5 },
+            y: { label: 'Y (m)', min: -5, max: 20, step: 5 },
+            height: 340,
+            track: { width: 7 },
             series: [
-              { label: 'Torque vectoring', marker: true, points: [[0, 0], [5, 0.02], [10, 0.15], [12.5, 0.4], [15, 0.9], [17.5, 1.8], [20, 3.1], [22, 4.8], [23.5, 6.6], [24.6, 8.6], [25.4, 10.6], [25.9, 12.6], [26.3, 14.6], [26.5, 16.5], [26.6, 18.4]] },
-              { label: 'Electronic differential', muted: true, marker: true, points: [[0, 0], [5, 0.02], [10, 0.12], [12.5, 0.33], [15, 0.75], [17.5, 1.5], [20, 2.6], [22, 4], [23.5, 5.4], [25, 7.2], [26.3, 9.6], [27.2, 12], [27.8, 14.4], [28.1, 16], [28.3, 17.4]] },
+              { label: 'Torque vectoring', marker: 'car', points: [[0, 0], [5, 0.02], [10, 0.15], [12.5, 0.4], [15, 0.9], [17.5, 1.8], [20, 3.1], [22, 4.8], [23.5, 6.6], [24.6, 8.6], [25.4, 10.6], [25.9, 12.6], [26.3, 14.6], [26.5, 16.5], [26.6, 18.4]] },
+              { label: 'Electronic differential', muted: true, marker: 'car', points: [[0, 0], [5, 0.02], [10, 0.12], [12.5, 0.33], [15, 0.75], [17.5, 1.5], [20, 2.6], [22, 4], [23.5, 5.4], [25, 7.2], [26.3, 9.6], [27.2, 12], [27.8, 14.4], [28.1, 16], [28.3, 17.4]] },
             ],
-            note: 'Redrawn from the simulation results of the thesis.',
+            note: 'Redrawn from the simulation results of the thesis; the track outline is only illustrative.',
           }],
           figures: [
             fig('msc-vehicle-model', 1200, 657, 'Simulink model of the complete race car', 'Simulink model of the complete vehicle: tyres and transmission at each corner, load transfer, e-powertrain, telemetry and data logging.', true),
@@ -487,182 +585,149 @@ window.SITE_CONTENT = {
       links: [],
     },
     {
-      id: 'five-phase-oew',
-      title: 'Five-phase open-end winding PMSM drive',
-      context: 'AMVALOR · Arts et Métiers, L2EP Lille',
-      period: '2025 – 2026',
-      type: 'Industry R&D',
-      categories: ['control', 'realtime'],
-      glyph: { name: 'oew' },
-      summary: 'Experimental test bench and real-time control of a five-phase open-end winding PMSM on dSPACE: FOC-PI variants with harmonic mitigation, and MPC with single and virtual vectors.',
-      overview: 'R&D at the L2EP laboratory in Lille with AMVALOR (September to December 2025), continued in parallel during 2026 with Arts et Métiers. In the open-end winding topology each phase winding is fed from both ends by two inverters, which makes better use of the DC bus, but zero-sequence currents and common-mode voltage must be carefully controlled.',
-      viz: {
-        type: 'diagram',
-        svg: 'oew',
-        label: 'Open-end winding topology',
-        alt: 'Two five-leg inverters sharing one DC bus, with the five phase windings of the machine connected between them.',
-        parts: [
-          { id: 'windings', label: 'Phase windings', text: 'The five windings (a–e) are opened at both ends. Each one sees the difference between the voltages of its two inverter legs, which roughly doubles the voltage available per phase for the same DC bus.' },
-          { id: 'vsc1', label: 'Inverter 1', text: 'Two-level, five-leg inverter feeding one end of every winding.' },
-          { id: 'vsc2', label: 'Inverter 2', text: 'Second five-leg inverter on the other end. Both inverters are switched by the same controller on dSPACE.' },
-          { id: 'dc', label: 'Shared DC bus', text: 'A single DC source feeds both inverters. This creates a path for zero-sequence currents, so the controller must also regulate the common-mode voltage.' },
-        ],
-      },
-      contributions: [
-        'Set up the experimental test bench for the five-phase open-end winding PMSM.',
-        'Developed and tested several FOC-PI variants with harmonic mitigation and performance improvements.',
-        'Designed and implemented Model Predictive Control with both single and virtual voltage vectors on a dSPACE real-time platform.',
-        'Worked in parallel on a second platform with a seven-phase star-connected machine, developing advanced FOC-PI algorithms.',
-      ],
-      outcomes: ['Extended speed range of the five-phase drive.', 'Reduced current harmonics.'],
-      skills: ['foc', 'mpc', 'dspace', 'multiphase', 'oew', 'harmonics', 'testbench'],
-      links: [{ label: 'Related paper (IECON 2025)', url: 'https://ieeexplore.ieee.org/document/11221191', icon: 'external' }],
-      // TODO: add figures (bench photo, experimental waveforms) and any quantitative result.
-    },
-    {
       id: 'gearbox-vibration-bench',
       title: 'Gearbox vibration test bench',
       context: 'Arts et Métiers · L2EP Lille',
       period: '2026',
       type: 'Research R&D',
-      categories: ['simulation', 'control', 'mechanical'],
+      categories: ['simulation', 'control', 'realtime', 'mechanical'],
       glyph: { name: 'gear' },
-      summary: 'Design and assembly of a test bench for gearbox torsional vibration, and its Simulink simulator: the PMSM load emulates an RC shunt to damp the vibration, cutting simulated transmission error by about 72%.',
-      overview: 'Main project at Arts et Métiers (L2EP, Lille) from March to September 2026. I designed and assembled a new experimental bench in which motor 1, run in speed control by a commercial Kollmorgen drive, drives a gearbox loaded by motor 2: a PMSM transducer fed by an Infineon inverter and controlled from a dSPACE MicroLabBox II. Before the experiments, I built a simulator of the bench to develop a control strategy that damps the gear-mesh vibration. The experimental validation of the bench was not completed during my stay.',
-      viz: [
+      summary: 'Simulator, interface electronics and test bench for gearbox torsional vibration: the PMSM load emulates an RC shunt to damp the vibration, cutting simulated transmission error by about 72%.',
+      overview: 'Main project at Arts et Métiers (L2EP, Lille) from March to September 2026, in three parts: a simulator of the bench to study the gear-mesh vibration and how to damp it, the PCBs that connect the dSPACE controller to the power stage, and the experimental bench itself, which I designed and assembled. The experimental validation of the bench was not completed during my stay.',
+      stages: [
         {
-          type: 'diagram',
-          svg: 'gearbox3d',
-          label: 'Experimental test bench (3D view)',
-          alt: 'Isometric view of the bench: motor 1, the green gearbox and motor 2 on a bed plate, with the Kollmorgen drive, the dSPACE MicroLabBox II, the interface PCBs and the Infineon inverter on the table behind.',
-          parts: [
-            { id: 'gearbox', label: 'Gearbox', text: 'Gearbox under test: the time-varying gear-mesh stiffness excites torsional vibration, measured as transmission error between the shafts.' },
-            { id: 'motor1', label: 'Motor 1', text: 'Drive motor that imposes the input-shaft speed.' },
-            { id: 'kollmorgen', label: 'Kollmorgen drive', text: 'Commercial Kollmorgen drive, set up with its own software, that runs motor 1 in speed control.' },
-            { id: 'motor2', label: 'Motor 2 (transducer)', text: 'PMSM that applies the load torque and, at the same time, damps the vibration by emulating an electrical RC shunt tuned to the mechanical resonance.' },
-            { id: 'infineon', label: 'Infineon inverter', text: 'Inverter that feeds the transducer machine.' },
-            { id: 'dspace', label: 'dSPACE MicroLabBox II', text: 'Real-time controller of the transducer: torque and vibration control.' },
-            { id: 'pcbs', label: 'Interface PCBs', text: 'Current-sensing and PWM-isolation boards I designed between the MicroLabBox II and the inverter (see the PCB project).' },
+          label: 'Simulator',
+          text: 'Simulink model of the bench: drivetrain modal model, speed-controlled drive and PMSM load transducer. I compared three control architectures for the transducer to see how much of the gear-mesh vibration each one removes.',
+          viz: [
+            {
+              type: 'set',
+              label: 'Transducer control architectures (simulator)',
+              views: [
+                {
+                  type: 'diagram',
+                  svg: 'gbv1',
+                  tab: 'V1 · torque only',
+                  label: 'V1: torque control only',
+                  alt: 'Motor 2, on the gearbox output shaft, driven by a FOC-PI torque controller.',
+                  parts: [
+                    { id: 'te', label: 'Transmission error', text: 'Simulated transmission error at the 365 Hz resonance: 9.45 µm peak with torque control only.' },
+                    { id: 'ctrl', label: 'Torque control', text: 'FOC-PI torque control of the load PMSM: the baseline, with no vibration damping.' },
+                    { id: 'motor2', label: 'Motor 2', text: 'Load PMSM on the gearbox output shaft (speed Ω2) that applies the torque Γ2.' },
+                    { id: 'gearbox', label: 'Gearbox', text: 'Gear mesh that excites the torsional vibration.' },
+                  ],
+                },
+                {
+                  type: 'diagram',
+                  svg: 'gbv2',
+                  tab: 'V2 · separate shunt',
+                  label: 'V2: separate shunt-emulator machine',
+                  alt: 'A transducer machine with a capacitor emulator and motor 2 with FOC-PI torque control share the gearbox output shaft.',
+                  parts: [
+                    { id: 'te', label: 'Transmission error', text: 'With the separate shunt-emulator machine the peak falls to 2.96 µm (dashed lines: the V1 peak, same scale).' },
+                    { id: 'shunt', label: 'Capacitor emulator', text: 'Phase-voltage references v = (Rs − Rshunt)·i − Q/C make the machine behave like an RC shunt tuned to the resonance (C = 1/(ω0²L)).' },
+                    { id: 'transducer', label: 'Transducer', text: 'Second PMSM on the same shaft, dedicated to damping (torque Γt).' },
+                    { id: 'ctrl', label: 'Torque control', text: 'FOC-PI torque control of motor 2.' },
+                    { id: 'motor2', label: 'Motor 2', text: 'Load PMSM that applies the torque Γ2.' },
+                    { id: 'gearbox', label: 'Gearbox', text: 'Gear mesh that excites the torsional vibration.' },
+                  ],
+                },
+                {
+                  type: 'diagram',
+                  svg: 'gbv3',
+                  tab: 'V3 · one PMSM',
+                  label: 'V3: torque and vibration control on one PMSM',
+                  alt: 'Motor 2 driven by a combined torque and vibration controller.',
+                  parts: [
+                    { id: 'te', label: 'Transmission error', text: 'With torque and vibration control on one PMSM the peak falls to 2.66 µm, the lowest of the three (dashed lines: the V1 peak).' },
+                    { id: 'ctrl', label: 'Combined control', text: 'One controller adds the shunt-emulation term to the FOC-PI torque control, so a single PMSM loads the gearbox and damps the vibration.' },
+                    { id: 'motor2', label: 'Motor 2', text: 'Load PMSM that applies the torque Γ2 and damps the vibration.' },
+                    { id: 'gearbox', label: 'Gearbox', text: 'Gear mesh that excites the torsional vibration.' },
+                  ],
+                },
+              ],
+            },
+            {
+              type: 'chart',
+              label: 'Simulated transmission error at the 365 Hz resonance',
+              views: [
+                {
+                  label: 'Transducer architectures',
+                  caption: 'Peak transmission error for the three load-machine control architectures.',
+                  unit: 'µm',
+                  bars: [
+                    { label: 'V1 · torque control only', value: 9.45 },
+                    { label: 'V2 · separate shunt-emulator machine', value: 2.96 },
+                    { label: 'V3 · torque + damping on one PMSM', value: 2.66 },
+                  ],
+                  note: 'A speed-adaptive emulated capacitance also removes the antiresonant peaks of a fixed tuning across the 700–900 rpm sweep.',
+                },
+              ],
+            },
+          ],
+          figures: [
+            fig('gearbox-te-results', 1400, 382, 'Transmission error plots from the simulator', 'Simulated transmission error: (a) constant speed for different shunt resistances; (b) speed ramp with fixed and speed-adaptive capacitance.', true),
           ],
         },
         {
-          type: 'set',
-          label: 'Transducer control architectures (simulator)',
-          views: [
-            {
-              type: 'diagram',
-              svg: 'gbv1',
-              tab: 'V1 · torque only',
-              label: 'V1: torque control only',
-              alt: 'Motor 2, on the gearbox output shaft, driven by a FOC-PI torque controller.',
-              parts: [
-                { id: 'ctrl', label: 'Torque control', text: 'FOC-PI torque control of the load PMSM: the baseline, with no vibration damping.' },
-                { id: 'motor2', label: 'Motor 2', text: 'Load PMSM on the gearbox output shaft (speed Ω2) that applies the torque Γ2.' },
-                { id: 'gearbox', label: 'Gearbox', text: 'Gear mesh that excites the torsional vibration.' },
-              ],
-            },
-            {
-              type: 'diagram',
-              svg: 'gbv2',
-              tab: 'V2 · separate shunt',
-              label: 'V2: separate shunt-emulator machine',
-              alt: 'A transducer machine with a capacitor emulator and motor 2 with FOC-PI torque control share the gearbox output shaft.',
-              parts: [
-                { id: 'shunt', label: 'Capacitor emulator', text: 'Phase-voltage references v = (Rs − Rshunt)·i − Q/C make the machine behave like an RC shunt tuned to the resonance (C = 1/(ω0²L)).' },
-                { id: 'transducer', label: 'Transducer', text: 'Second PMSM on the same shaft, dedicated to damping (torque Γt).' },
-                { id: 'ctrl', label: 'Torque control', text: 'FOC-PI torque control of motor 2.' },
-                { id: 'motor2', label: 'Motor 2', text: 'Load PMSM that applies the torque Γ2.' },
-                { id: 'gearbox', label: 'Gearbox', text: 'Gear mesh that excites the torsional vibration.' },
-              ],
-            },
-            {
-              type: 'diagram',
-              svg: 'gbv3',
-              tab: 'V3 · one PMSM',
-              label: 'V3: torque and vibration control on one PMSM',
-              alt: 'Motor 2 driven by a combined torque and vibration controller.',
-              parts: [
-                { id: 'ctrl', label: 'Combined control', text: 'One controller adds the shunt-emulation term to the FOC-PI torque control, so a single PMSM loads the gearbox and damps the vibration.' },
-                { id: 'motor2', label: 'Motor 2', text: 'Load PMSM that applies the torque Γ2 and damps the vibration.' },
-                { id: 'gearbox', label: 'Gearbox', text: 'Gear mesh that excites the torsional vibration.' },
-              ],
-            },
+          label: 'Interface PCBs',
+          text: 'Two boards connect the dSPACE MicroLabBox II to the power stage: one conditions the phase-current measurements for its 16-bit ADCs, the other isolates the PWM and gate-kill signals that drive two Infineon inverters.',
+          viz: [{
+            type: 'diagram',
+            svg: 'pcb',
+            label: 'Signal paths',
+            alt: 'Current-sensing chain from the sensor to the ADC, and PWM path through digital isolators to two inverters.',
+            parts: [
+              { id: 'sensor', label: 'Sensors', text: 'Two isolated current sensors measure the phase currents of the load machine.' },
+              { id: 'diff', label: 'Differential stage', text: 'Differential amplifier, verified in LTspice, that removes the sensor reference and centres the signal.' },
+              { id: 'filter', label: 'Anti-aliasing', text: 'Eighth-order low-pass filter at 15 kHz, half the sampling rate.' },
+              { id: 'gain', label: 'Gain', text: 'Jumper-selectable gain: ×2 for a ±20 A range or ×4 for ±11 A.' },
+              { id: 'adc', label: 'ADC', text: 'dSPACE MicroLabBox II 16-bit ADC at 30 kHz: a 1.46 mA quantisation step.' },
+              { id: 'pwm', label: 'PWM outputs', text: '12 PWM and 2 gate-kill signals from the MicroLabBox II.' },
+              { id: 'iso', label: 'Isolators', text: 'High-CMTI digital isolators (±100 kV/µs) and two isolated 3.3 V supplies separate the controller from the power stage.' },
+              { id: 'inv', label: 'Inverters', text: 'Gate signals of the two inverter boards of the bench.' },
+            ],
+          }],
+          figures: [
+            fig('pcb-current-board', 800, 703, '3D render of the current-sensing board', '**Current-sensing board** (Altium 3D view). Used on the gearbox bench between the phase-current sensors of the transducer machine (motor 2) and the 16-bit ADC inputs of the dSPACE MicroLabBox II.', 'small'),
+            fig('pcb-isolation-board', 720, 806, '3D render of the PWM isolation board', '**PWM and gate-kill isolation board** (Altium 3D view). Used between the PWM and gate-kill outputs of the MicroLabBox II and the gate drivers of the two Infineon inverters.', 'small'),
           ],
         },
         {
-          type: 'chart',
-          label: 'Simulated transmission error at the 365 Hz resonance',
-          views: [
+          label: 'Test bench',
+          text: 'Motor 1, run in speed control by a commercial Kollmorgen drive, drives the gearbox. Motor 2, a PMSM transducer fed by an Infineon inverter and controlled from the MicroLabBox II, loads it and damps the vibration.',
+          viz: [
             {
-              label: 'Transducer architectures',
-              caption: 'Peak transmission error for the three load-machine control architectures.',
-              unit: 'µm',
-              bars: [
-                { label: 'V1 · torque control only', value: 9.45 },
-                { label: 'V2 · separate shunt-emulator machine', value: 2.96 },
-                { label: 'V3 · torque + damping on one PMSM', value: 2.66 },
+              type: 'diagram',
+              svg: 'gearbox3d',
+              label: 'Experimental test bench (3D view)',
+              alt: 'Isometric view of the bench: motor 1, the green gearbox and motor 2 on a bed plate, with the Kollmorgen drive, the dSPACE MicroLabBox II, the interface PCBs and the Infineon inverter on the table behind.',
+              parts: [
+                { id: 'gearbox', label: 'Gearbox', text: 'Gearbox under test: the time-varying gear-mesh stiffness excites torsional vibration, measured as transmission error between the shafts.' },
+                { id: 'motor1', label: 'Motor 1', text: 'Drive motor that imposes the input-shaft speed.' },
+                { id: 'kollmorgen', label: 'Kollmorgen drive', text: 'Commercial Kollmorgen drive, set up with its own software, that runs motor 1 in speed control.' },
+                { id: 'motor2', label: 'Motor 2 (transducer)', text: 'PMSM that applies the load torque and, at the same time, damps the vibration by emulating an electrical RC shunt tuned to the mechanical resonance.' },
+                { id: 'infineon', label: 'Infineon inverter', text: 'Inverter that feeds the transducer machine.' },
+                { id: 'dspace', label: 'dSPACE MicroLabBox II', text: 'Real-time controller of the transducer: torque and vibration control.' },
+                { id: 'pcbs', label: 'Interface PCBs', text: 'Current-sensing and PWM-isolation boards I designed between the MicroLabBox II and the inverter (see the Interface PCBs tab).' },
               ],
-              note: 'A speed-adaptive emulated capacitance also removes the antiresonant peaks of a fixed tuning across the 700–900 rpm sweep.',
             },
           ],
         },
-      ],
-      figures: [
-        fig('gearbox-te-results', 1400, 382, 'Transmission error plots from the simulator', 'Simulated transmission error: (a) constant speed for different shunt resistances; (b) speed ramp with fixed and speed-adaptive capacitance.', true),
       ],
       contributions: [
-        'Designed and assembled the experimental test bench.',
         'Built the bench simulator in Simulink: drivetrain modal model, speed-controlled drive and PMSM load transducer.',
         'Designed the transducer control with FOC-PI, MTPA and PI tuning by pole–zero cancellation.',
         'Compared three architectures and introduced a speed-adaptive emulated capacitance.',
+        'Current board: sensor selection, differential stage, anti-aliasing filter and selectable ranges.',
+        'Isolation board: 12 PWM and 2 gate-kill channels through high-CMTI digital isolators, with two isolated 3.3 V domains; schematics and layout in Altium Designer.',
+        'Designed and assembled the experimental test bench.',
       ],
       outcomes: [
         'Simulated transmission error at resonance fell from 9.45 µm to 2.66 µm with the single-PMSM controller.',
+        'Current quantisation step of 1.46 mA at 30 kHz sampling, well below the 27 mA accuracy of the sensors, and galvanic isolation of all 14 control signals.',
         'Bench designed and assembled; experimental validation pending.',
       ],
-      skills: ['simulink', 'matlab', 'pmsm', 'foc', 'vibration', 'testbench', 'mech-design'],
-      links: [],
-    },
-    {
-      id: 'interface-pcbs',
-      title: 'Current-sensing and PWM-isolation PCBs',
-      context: 'Arts et Métiers · L2EP Lille',
-      period: '2026',
-      type: 'Hardware design',
-      categories: ['realtime'],
-      glyph: { name: 'pcb' },
-      summary: 'Two interface boards for the dSPACE MicroLabBox II of the gearbox bench: a two-channel ±20 A current-sensing board with 15 kHz anti-aliasing, and a 14-channel digital isolation board for PWM and gate-kill signals.',
-      overview: 'Interface electronics for the gearbox vibration bench. One board conditions the phase-current measurements for the controller’s 16-bit ADCs; the other isolates the PWM and gate-kill signals that drive two Infineon inverters.',
-      viz: {
-        type: 'diagram',
-        svg: 'pcb',
-        label: 'Signal paths',
-        alt: 'Current-sensing chain from the sensor to the ADC, and PWM path through digital isolators to two inverters.',
-        parts: [
-          { id: 'sensor', label: 'Sensors', text: 'Two isolated current sensors measure the phase currents of the load machine.' },
-          { id: 'diff', label: 'Differential stage', text: 'Differential amplifier, verified in LTspice, that removes the sensor reference and centres the signal.' },
-          { id: 'filter', label: 'Anti-aliasing', text: 'Eighth-order low-pass filter at 15 kHz, half the sampling rate.' },
-          { id: 'gain', label: 'Gain', text: 'Jumper-selectable gain: ×2 for a ±20 A range or ×4 for ±11 A.' },
-          { id: 'adc', label: 'ADC', text: 'dSPACE MicroLabBox II 16-bit ADC at 30 kHz: a 1.46 mA quantisation step.' },
-          { id: 'pwm', label: 'PWM outputs', text: '12 PWM and 2 gate-kill signals from the MicroLabBox II.' },
-          { id: 'iso', label: 'Isolators', text: 'High-CMTI digital isolators (±100 kV/µs) and two isolated 3.3 V supplies separate the controller from the power stage.' },
-          { id: 'inv', label: 'Inverters', text: 'Gate signals of the two inverter boards of the bench.' },
-        ],
-      },
-      figures: [
-        fig('pcb-current-board', 800, 703, '3D render of the current-sensing board', 'Current-sensing board (Altium 3D view).'),
-        fig('pcb-isolation-board', 720, 806, '3D render of the PWM isolation board', 'PWM and gate-kill isolation board (Altium 3D view).'),
-      ],
-      contributions: [
-        'Current board: sensor selection, differential stage, anti-aliasing filter and selectable ranges.',
-        'Isolation board: 12 PWM and 2 gate-kill channels through high-CMTI digital isolators, with two isolated 3.3 V domains.',
-        'Schematic capture and layout in Altium Designer, power-supply design and documentation for the laboratory team.',
-      ],
-      outcomes: [
-        'Quantisation step of 1.46 mA at 30 kHz sampling, well below the 27 mA accuracy of the sensors.',
-        'Galvanic isolation of all 14 control signals between the dSPACE controller and the two inverters.',
-      ],
-      skills: ['pcb', 'altium', 'dspace', 'converters', 'testbench'],
+      skills: ['simulink', 'matlab', 'pmsm', 'foc', 'vibration', 'pcb', 'altium', 'dspace', 'converters', 'testbench', 'mech-design'],
       links: [],
     },
     {
@@ -974,9 +1039,7 @@ window.SITE_CONTENT = {
         },
       ],
       figures: [
-        fig('suspension-portable', 520, 766, 'Render of the portable suspension test bench', 'Portable scaled bench (SolidWorks).'),
-        fig('suspension-main-actuator', 1100, 709, 'Render of the main electromechanical actuator', 'Main actuator (190 mm, ±10 kN), designed to fit the existing rig’s anchor points.', true),
-        fig('suspension-fea', 700, 779, 'FEA displacement plot of a bench component', 'FEA displacement results (SolidWorks Simulation).'),
+        fig('suspension-fea', 700, 779, 'FEA plot of the vertical displacement of the actuator base', '**FEA, vertical displacement** of the actuator base of the portable bench (SolidWorks Simulation, first model of the design iterations above).', 'small'),
       ],
       contributions: [
         'Specified both benches and sized the ball screws, bearings and key from catalogue data.',
@@ -1128,14 +1191,6 @@ window.SITE_CONTENT = {
     { name: 'Learning AI Through Visualization', issuer: 'Columbia University', date: '2026-01', icon: 'graduation' },
   ],
 
-  publications: [
-    {
-      title: 'Single and Multi-vector Model Predictive Control for Open-end-Winding Five-phase Electric Drives',
-      authors: 'R. Sánchez-González, M. J. Duran, N. K. Nguyen, I. González-Prieto, M. Madueño Navarro, X. Kestelyn',
-      venue: 'IECON 2025, 51st Annual Conference of the IEEE Industrial Electronics Society',
-      year: '2025',
-      url: 'https://ieeexplore.ieee.org/document/11221191',
-    },
-  ],
+  publications: [IECON_2025],
 };
 })();
